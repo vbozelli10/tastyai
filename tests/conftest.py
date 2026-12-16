@@ -49,8 +49,10 @@ def full_paths() -> Paths:
     return paths
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="module")
 def recipe_search(full_paths):
+    """The real index. Module-scoped: only one process and one client can have it open,
+    so it is closed before the next test module (or a child-process server) needs it."""
     from tastyai.data.search import RecipeSearch
 
     if not full_paths.qdrant.exists():
@@ -58,3 +60,112 @@ def recipe_search(full_paths):
     s = RecipeSearch(full_paths)
     yield s
     s.close()
+
+
+# ---------------------------------------------------------------- recipes MCP server
+
+# Hand-written catalog rows with exact values, for the compare scenarios.
+QUICK_ID, SLOW_ID, UNKNOWN_ID, TIE_ID = "rnlg-9100001", "rnlg-9100002", "rnlg-9100003", "rnlg-9100004"
+
+
+def _mcp_row(raw_id, title, minutes, kcal, carbs, **over):
+    known = kcal is not None
+    row = {
+        "id": f"rnlg-{raw_id}", "raw_id": raw_id, "title": title,
+        "description": f"Italian main dish, ready in about {minutes} minutes.",
+        "ingredients": ["1 lb. chicken breasts", "1 cup tomato sauce", "1/2 cup parmesan"],
+        "directions": ["Brown the chicken in a skillet.", "Add the sauce and simmer until done."],
+        "ingredient_names": ["chicken breasts", "tomato sauce", "parmesan"],
+        "link": f"example.test/recipe/{raw_id}", "source": "Fixture",
+        "cuisine": "italian", "cuisine_source": "scored", "meal_type": "dinner",
+        "total_minutes": minutes, "servings": 4, "servings_source": "stated",
+        "nutrition_known": known, "kcal": kcal, "protein_g": 30.0 if known else None,
+        "carbs_g": carbs, "fat_g": 12.0 if known else None,
+        "nutrition_match_share": 1.0 if known else 0.4,
+        "low_carb": bool(known and carbs <= 20), "vegetarian": False, "dairy_free": False,
+    }
+    return {**row, **over}
+
+
+MCP_ROWS = [
+    _mcp_row(9100001, "Low-Carb Italian Chicken Parmesan Skillet Dinner", 20, 310.0, 9.0),
+    _mcp_row(9100002, "Baked Ziti With Italian Sausage", 45, 520.0, 60.0),
+    _mcp_row(9100003, "Grandma's Mystery Stew", 30, None, None),
+    _mcp_row(9100004, "Low-Carb Italian Garlic Butter Shrimp Dinner", 20, 310.0, 9.0),
+]
+
+
+@pytest.fixture(scope="session")
+def small_index(fixture_catalog_paths, tmp_path_factory) -> dict[str, Paths]:
+    """A small search index built once: 120 fixture recipes plus the hand-written rows.
+
+    Returns two identical copies: "main" for in-process tests and "child" for tests
+    that start the server as a child process (an index can be open only once).
+    """
+    import polars as pl
+
+    from tastyai.data import index
+
+    catalog = pl.read_parquet(fixture_catalog_paths.catalog)
+    small = pl.concat([catalog.head(120), pl.DataFrame(MCP_ROWS, schema=catalog.schema)])
+    main = Paths(tmp_path_factory.mktemp("mcp_main") / "data")
+    main.catalog.parent.mkdir(parents=True)
+    small.write_parquet(main.catalog)
+    index.run(main)
+    child = Paths(tmp_path_factory.mktemp("mcp_child") / "data")
+    shutil.copytree(main.data_dir, child.data_dir)
+    return {"main": main, "child": child}
+
+
+@pytest.fixture(scope="session")
+def small_search(small_index):
+    """The server's own startup path (index check, model load, warm-up) on the small index."""
+    from tastyai.recipes_mcp.__main__ import open_search
+
+    s = open_search(small_index["main"])
+    yield s
+    s.close()
+
+
+class McpTestClient:
+    """FastMCP's in-memory client with a synchronous face: no child process, real tool definitions."""
+
+    def __init__(self, server):
+        self.server = server
+
+    def _run(self, fn):
+        import asyncio
+
+        from fastmcp import Client
+
+        async def go():
+            async with Client(self.server) as client:
+                return await fn(client)
+
+        return asyncio.run(go())
+
+    def list_tools(self):
+        return self._run(lambda c: c.list_tools())
+
+    def call(self, tool: str, **arguments):
+        """The tool result; errors are returned (is_error), not raised."""
+        return self._run(lambda c: c.call_tool(tool, arguments, raise_on_error=False))
+
+    def call_together(self, calls: list[tuple[str, dict]]):
+        import asyncio
+
+        return self._run(
+            lambda c: asyncio.gather(*(c.call_tool(t, a, raise_on_error=False) for t, a in calls))
+        )
+
+
+def error_text(result) -> str:
+    assert result.is_error, "expected a tool error"
+    return " ".join(getattr(part, "text", "") for part in result.content)
+
+
+@pytest.fixture(scope="session")
+def mcp(small_search) -> McpTestClient:
+    from tastyai.recipes_mcp.server import build_server
+
+    return McpTestClient(build_server(small_search))

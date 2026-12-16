@@ -72,6 +72,14 @@ DEMO_QUICK_MAX_MINUTES = 30
 DEFAULT_SEARCH_LIMIT = 10
 COLLECTION_NAME = "recipes"
 
+# --- Recipes MCP server (change add-recipes-mcp-server, design D8) --------
+MCP_SERVER_NAME = "recipes"
+MIN_SEARCH_LIMIT = 1
+MAX_SEARCH_LIMIT = 25
+MIN_COMPARE_RECIPES = 2
+MAX_COMPARE_RECIPES = 5
+SEARCH_TOOL_TARGET_MS = 500
+
 
 @dataclass(frozen=True)
 class Paths:

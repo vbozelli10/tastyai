@@ -11,14 +11,15 @@ then archived.
 |---|---|
 | Recipe data pipeline (clean, enrich, select) | Done |
 | Semantic search over a vector database | Done |
-| Recipes MCP server | Not started |
+| Recipes MCP server (search, get, compare tools) | Done |
 | Orchestrator and search agents | Not started |
 | Language detection, comparison, recipe image, memory | Not started |
 | Tracing and evaluation suite | Not started |
 | Chat interface | Not started |
 
-This README documents the first change, `add-recipe-data-pipeline`: everything from the
-raw dataset to a searchable catalog of 30,000 recipes.
+This README documents the two changes built so far: `add-recipe-data-pipeline`
+(everything from the raw dataset to a searchable catalog of 30,000 recipes) and
+`add-recipes-mcp-server` (that search offered to agents as tools).
 
 ## What the pipeline does
 
@@ -195,20 +196,87 @@ search.close()
   lookup.
 - **No match** returns an empty list. The default limit is 10.
 
+## Recipes MCP server
+
+The agents don't import the search code. They call it as tools through a
+[Model Context Protocol](https://modelcontextprotocol.io) server built with FastMCP.
+One server process loads the embedding model and opens the index once, so no agent pays
+that cost.
+
+Start it (the application that hosts the agents normally does this itself):
+
+```bash
+.venv/bin/tastyai-mcp
+```
+
+It speaks MCP over standard input and output, takes about 10 seconds to start, and
+accepts the same `--data-dir` option as `tastyai-data`. If the index has not been built
+it exits with a message naming `tastyai-data run all`.
+
+| Tool | Inputs | Returns |
+|---|---|---|
+| `search_recipes` | `query` (any language, required), `max_total_minutes`, `max_carbs_g`, `max_kcal`, `low_carb`, `vegetarian`, `dairy_free`, `limit` (1 to 25, default 10) | `recipes` (best match first, without ingredients and directions) and `count` |
+| `get_recipe` | `recipe_id` | The complete record: ingredients, directions, source link, time, servings, nutrition, diet flags |
+| `compare_recipes` | `recipe_ids` (2 to 5) | Each recipe's time, servings, nutrition and diet flags, plus `fastest_id`, `fewest_carbs_id` and `fewest_kcal_id` |
+
+- **Results are structured:** every tool returns named fields, so an agent reads
+  `total_minutes` as a number instead of parsing a sentence.
+- **Nothing matched is not an error:** `search_recipes` returns an empty list with
+  `count` 0, and the agent can loosen a limit and try again.
+- **Mistakes get a message the agent can act on:** an unknown id ("Recipe rnlg-999 was
+  not found"), a limit out of range ("limit must be between 1 and 25, got 500"), an empty
+  query, or fewer than 2 ids to compare. The server keeps running after any of them.
+- **Comparison rules:** ties go to the recipe given first; a recipe with unknown nutrition
+  is left out of the two nutrition results; one unknown id cancels the whole comparison.
+- **Unexpected failures** are logged to standard error and reach the agent only as a
+  short generic error.
+
+Two things to know when running it:
+
+- **The index is locked while the server runs.** Qdrant's local mode allows one open
+  connection, so `tastyai-data run index` (or `run all`) fails until the server is
+  stopped, and only one server can run per data folder.
+- **Standard output belongs to the protocol.** All logging goes to standard error.
+
+Calling it from Python, for example in a test or a script:
+
+```python
+import asyncio
+from fastmcp import Client
+from fastmcp.client.transports import StdioTransport
+
+async def main():
+    transport = StdioTransport(command=".venv/bin/tastyai-mcp", args=[])
+    async with Client(transport, init_timeout=120) as client:
+        result = await client.call_tool(
+            "search_recipes",
+            {"query": "cena italiana baja en carbohidratos", "max_total_minutes": 30, "low_carb": True},
+        )
+        for recipe in result.structured_content["recipes"]:
+            print(recipe["title"], recipe["total_minutes"], recipe["carbs_g"])
+
+asyncio.run(main())
+```
+
 ## Tests
 
 ```bash
 .venv/bin/pytest
 ```
 
-There are 59 tests, one or more per scenario in the specs.
+There are 98 tests, one or more per scenario in the specs.
 
-- **45 run on a small fixture:** 1,000 sampled rows plus 15 hand-written rows that cover
-  every cleaning scenario. They need no dataset. They include a full pipeline run on the
-  fixture and a check that two runs give an identical catalog.
-- **14 are marked `full_data`:** they check the real catalog and index (required fields,
+- **79 need no dataset.** The pipeline tests run on a small fixture: 1,000 sampled rows
+  plus 15 hand-written rows that cover every cleaning scenario. They include a full
+  pipeline run on the fixture and a check that two runs give an identical catalog. The
+  MCP tool tests call the server through FastMCP's in-memory client against a small
+  index built from the same fixture, and one test starts the real command as a child
+  process and checks that only protocol messages reach standard output.
+- **19 are marked `full_data`:** they check the real catalog and index (required fields,
   demo coverage, English and Spanish queries, filters, lookup by id, search time under
-  300 ms). They are skipped when `data/` has not been built.
+  300 ms), and the MCP server on the real index (started over stdio, Spanish query,
+  median tool search time under 500 ms). They are skipped when `data/` has not been
+  built.
 
 To run only the tests that don't load the embedding model:
 
@@ -221,7 +289,12 @@ To run only the tests that don't load the embedding model:
 ```
 openspec/
   specs/                       Current specs: recipe-catalog, recipe-search
+  changes/                     Changes in progress
   changes/archive/             Finished changes: proposal, design, tasks, specs
+src/tastyai/recipes_mcp/
+  server.py                    The MCP server and its three tools
+  models.py                    The result records and the comparison rules
+  __main__.py                  Startup: the tastyai-mcp command
 src/tastyai/data/
   settings.py                  Pinned versions, thresholds and paths
   cli.py                       The tastyai-data command
