@@ -1,0 +1,101 @@
+id,title,ingredients,cuisine,meal_type
+rnlg-6676,Chicken Cacciatore,"chicken, salt, salad oil, onion, clove garlic, mushrooms, Italian style tomatoes, salt, oregano, allspice",italian,dinner
+rnlg-110474,Duke's Apple Pizza,"flour, salt, shortening, Cheddar cheese, water, powdered nondairy cream, brown sugar, sugar, flour, salt, cinnamon, nutmeg, butter, apples, lemon juice",american,dessert
+rnlg-115106,Pasta Sausage Bake,"Italian sausage, spaghetti sauce, Mostaccioli, Parmesan cheese, Mozzarella cheese",italian,dinner
+rnlg-130472,Linguini Alfredo,"linguini, cream of mushroom soup, milk, Parmesan",italian,dinner
+rnlg-175051,Fruit Pizza,"sugar cookie, Marshmallow Creme, cream cheese, pineapple",american,dessert
+rnlg-193700,Microwave Caramel Popcorn,"popcorn, brown sugar, margarine, light corn syrup, salt, nuts, baking soda",american,dessert
+rnlg-203660,Vegetable Medley,"ready, broccoli flowerets, cauliflowerets, carrot, celery",american,side
+rnlg-214057,Turkish Salad,"yogurt, cucumbers, garlic",middle_eastern,salad
+rnlg-252962,Potato Salad,"potatoes, celery, salt, pepper, mayonnaise, sour cream, scallions",other,salad
+rnlg-271380,Chicken Spaghetti,"onion, bell pepper, celery, cooking oil, boiling water, Weight Watchers, mushrooms, Ro-Tel tomatoes, Velveeta light, chicken",american,dinner
+rnlg-315757,Tomato-Cheese Pizza,"active dry yeast, water, flour, salt, tomatoes, Mozzarella cheese, olive oil, Parmesan cheese, salt, pepper, oregano",italian,dinner
+rnlg-327995,Fruit Dressing,"peaches, pineapple, apricot halves, raisins, pecans, brown sugar, butter, vanilla, bread",american,side
+rnlg-341340,Angel Hair Pasta With Fresh Tomato Sauce,"olive oil, garlic, fresh plum tomatoes, tomatoes, nutmeg, salt, sugar, fresh ground black pepper, parsley, onions, angel hair pasta",italian,dinner
+rnlg-342404,Cream Cheese Chili Dip,"cream cheese, Hormel chili, Cheddar cheese, tortilla chips",american,appetizer
+rnlg-397750,Enchiladas,"ground beef, enchilada sauce, flour tortillas, Cheddar cheese",mexican,dinner
+rnlg-407263,Barbecue Baste For Chicken,"vegetable oil, lemon juice, onion, paprika",american,sauce
+rnlg-439734,Salmon Pat,"red salmon, cream cheese, lemon juice, capers, onion, Tabasco sauce, black pepper",american,appetizer
+rnlg-458095,Frankfurter Bake,"hot dogs, noodles, Parmesan cheese, milk, oleo, flour, salt, brown sugar, mayo, mustard",other,dinner
+rnlg-474442,Italian Lenten Buns,"water, sugar, yeast, white seedless raisins, water, maraschino cherries, milk, salt, vegetable shortening, olive oil, pine nuts, flour, sugar",italian,bread
+rnlg-474543,Manicotti,"cream-style, Mozzarella cheese, Parmesan cheese, eggs, salt, pepper, butter, recipe basic tomato sauce, manicotti, Parmesan cheese",italian,dinner
+rnlg-501017,Creamed Cheese Sauce,"butter, flour, salt, pepper, milk, Velveeta cheese",american,sauce
+rnlg-518290,Danish Style Stuffed Cabbage,"head cabbage, boiling salted water, long grain rice, milk, ground lean pork, salt, pepper, egg whites, onion, beef broth, molasses, cornstarch, cold water",other,dinner
+rnlg-523009,Orange Roughy Parmesan,"orange roughy, lemon juice, freshly grated Parmesan, butter, mayonnaise, green onion, salt, pepper, Tabasco sauce",american,dinner
+rnlg-536732,Barbecue,"hamburger, salt, pepper, onion, celery, green pepper, tomato sauce, catsup, vinegar, Worcestershire sauce",american,dinner
+rnlg-604279,French Fries,"potatoes, butter, salt, paprika",american,side
+rnlg-678073,Cookie Crust Fruit Pizza,"roll sugar cookie, cream cheese, milk, lemon juice, cantaloupe",american,dessert
+rnlg-708795,Celia's Pizza Dip,"cream cheese, sour cream, oregano, garlic powder, cayenne pepper, pizza sauce, pepperoni, green onion, bell pepper, Mozzarella",american,appetizer
+rnlg-724174,Italian Stir-Fry,"zucchini, tomatoes, basil, olive oil, Italian seasoning, Parmesan cheese",italian,side
+rnlg-739249,Sweet And Sour Dill Pickles,"cucumbers, onion, celery, dill, sugar, salt, vinegar, water",american,side
+rnlg-743996,Vegetarian Lasagna,"carrots, bite size pieces broccoli, onion, garlic powder, dried leaf basil, dried leaf oregano, parsley, salt, lasagna noodles, Mozzarella cheese, low-fat cottage cheese, Parmesan, egg whites, marinara sauce",italian,dinner
+rnlg-778151,Cascade Berry Pie,"full quart cascade berries, flour, sugar",american,dessert
+rnlg-821781,Cherry Cheesecake,"graham cracker crumbs, sugar, margarine, eggs, sugar, cream cheese, vanilla, cinnamon, cherry pie filling, lemon juice, whipped cream",american,dessert
+rnlg-822434,Spanish Omelette,"onions, salad oil, bay leaf, tomatoes, salt, green pepper, pepper, cloves, sugar, flour, water, mushrooms",spanish,side
+rnlg-849199,Curried Fruit,"No, No, No, No, maraschino cherries, butter, brown sugar, curry powder",american,side
+rnlg-854894,Corn Casserole,"hamburger, corn, chicken, macaroni",american,dinner
+rnlg-902811,Delicious Chicken Casserole,"stalks celery, salt, pepper, rice, sour cream, condensed cream, celery salt, onion powder, garlic, salt, buttery round crackers, butter",american,dinner
+rnlg-904146,Margarita Punch,"crushed ice, frozen lemonade concentrate, frozen limeade, confectioners, club soda",mexican,drink
+rnlg-953130,Raita,"plain yogurt, sour cream, cucumbers, tomato, ground cumin, paprika, garlic, salt",indian,side
+rnlg-961777,Swiss Chicken,"chicken, swiss cheese, cream of chicken soup, white wine, herb seasoned stuffing mix, butter",american,dinner
+rnlg-965663,Sugar Free Christmas Cut Out Cookies,"shortening, granulated artificial sweetener, egg, cake flour, salt, baking powder, milk, water, vanilla",american,dessert
+rnlg-970372,Indoor Grilling Chicken Kabobs,"chicken breasts, cherries, white mushroom, green onion, bell pepper, pineapple, Marinade, soy sauce, sesame oil, olive oil, orange, salt, pepper",american,dinner
+rnlg-995819,Frittata With Cherry Tomatoes And Baby Spinach,"eggs, olive oil, cherry tomatoes, fresh basil, fresh parsley",italian,side
+rnlg-1043480,Strawberry Shortcake Kabobs,"fresh strawberries, doughnut holes, wooden skewers, semi-sweet chocolate chips, margarine, white vanilla chip, margarine",american,dessert
+rnlg-1061659,"Neatloaf --- (Vegetarian ""Fake"" Meatloaf)","eggs, Onion Soup Mix, ricotta cheese, vegetable oil, onion, brown rice, oregano, basil, rosemary, cereal, garlic, ketchup, mustard, molasses, apple cider vinegar, cayenne pepper",american,dinner
+rnlg-1065144,Sun-Dried Tomato & Fresh Mozzarella Pasta Salad,"dressing, olive oil, tomato, red wine vinegar, capers, garlic, salad, pasta shell, cherry tomatoes, water, fresh basil leaf, freshly grated parmesan cheese, kalamata olive",italian,salad
+rnlg-1086715,Tuna Poke,"hijiki seaweed, tuna, sweet onions, green onion, sesame seeds, soy sauce, sesame oil, honey, red pepper, salt",american,dinner
+rnlg-1088490,Vegan Cranberry Sauce With Orange And Cinnamon,"cranberries, water, vegan sugar, orange zest, cinnamon",american,sauce
+rnlg-1103855,Grand Marnier Carrot Cake,"flour, cinnamon, baking soda, salt, mandarin oranges, freshly-squeezed orange juice, eggs, white sugar, brown sugar, canola oil, Grand Marnier, orange zest, carrots, shredded coconut, pecans, Orange Cream Cheese Frosting, cream cheese, butter, Grand Marnier, powdered sugar, freshly-squeezed orange juice",american,dessert
+rnlg-1107513,Simple Chicken Kebabs,"chicken breasts, garlic, thyme, olive oil, kosher salt, black pepper, wooden skewers",middle_eastern,dinner
+rnlg-1131015,Swiss And Vegetable Quiche,"eggs, milk, swiss cheese, vegetable soup, dish pie shell",french,breakfast
+rnlg-1180581,Sugar Free Bbq Sauce & Sugar Free Ketchup,"tomato paste, white vinegar, water, Splenda sugar substitute, ground cloves, onion, garlic, salt substitute, ground allspice, ground black pepper, mustard, liquid smoke, Worcestershire sauce, red pepper, barbecue sauce",american,sauce
+rnlg-1270232,Greek-Style Party Pizza,"bread, sweet red peppers, feta cheese, mozzarella cheese, kalamata olives, oregano",greek,appetizer
+rnlg-1273798,Cheesy Baked Penne With Cauliflower And Crème Fraîche,"cauliflower, tomatoes, butter, green onions, kosher salt, flour, heavy whipping cream, Comté cheese, Parmesan cheese, crème fraîche, whole grain Dijon mustard, penne, fresh breadcrumbs",american,dinner
+rnlg-1277736,Italian Bread,"luke warm water, packets dry yeast, salt, bread flour, flour, Olive oil, salt",italian,bread
+rnlg-1279952,Josie's Nut Roll,"flour, salt, baking powder, sugar, eggs, vegetable oil, grape jam, walnuts, raising, semi-sweet chocolate morsels, cold water, Confectioners Sugar",american,dessert
+rnlg-1293381,"Stuffed Pork Loin With Apple, Sage, And Prosciutto","Olive Oil, Apple [Gala, Onion, Garlic, ], Salt, Pepper, thin], Garlic, Spinach, Lemon [juice",american,dinner
+rnlg-1299806,Pesto Chicken,"Ingredients, garlic, basil, pine nuts, Parmesan cheese, extra-virgin olive oil, Kosher salt, fresh ground black pepper, chicken breasts, Italian parsley, Parmesan cheese, torn basil",italian,dinner
+rnlg-1318301,Gazpacho,"tomatoes, cucumbers, onion, red bell pepper, garlic, tomato, extra-virgin olive oil, fresh herbs, tomato juice, red wine vinegar, lemon, salt, cayenne pepper, tiny croutons, chives",spanish,soup
+rnlg-1394909,Gin Lavender Latte,"Shots Espresso, Almond Milk, Water, Sugar, Lavender, Gin, Cinnamon",american,drink
+rnlg-1409502,Yakitori Chicken Meatballs,"Chicken Meatballs, chicken, scallion, garlic, egg, Mirin, Teriyaki sauce, breadcrumbs from, rice wine vinegar, ginger, fish sauce, sesame oil, Sesame Noodles, whole wheat spaghetti, shallot, garlic, scallion, peanut butter, sesame oil, fish sauce, Mirin, rice wine vinegar, Teriyaki sauce, sake, lemon, sesame seeds",japanese,dinner
+rnlg-1423735,"Green Bean, Chicken & Balsamic Salad","green beans, chicken, tomatoes, pecans, blue cheese, noodles, Wish",american,salad
+rnlg-1423827,Crab And Mushroom Risotto,"beef, mushrooms, butter, white rice, green onions, chicken broth, white wine, brandy, crab, parsley",italian,dinner
+rnlg-1441943,French Martini Sorbet,"sugar, water, pineapple juice, lemon juice, vodka, coloring",american,dessert
+rnlg-1444644,Corn And Cheese Enchiladas,"corn tortillas, vegetable oil, scallions, garlic, corn kernels, milk, Salt, pepper, enchilada sauce",mexican,dinner
+rnlg-1445795,Lemon-Cream Salad,"marshmallows, lemon-lime, cream cheese, gelatin, pineapple, pecans, whipping cream, Red leaf, lemon rind knots",american,dessert
+rnlg-1451962,"Tuna With Penne, Lemon, And Parsley","penne, water, red onion, Parmesan cheese, parsley, lemon rind, lemon juice, pine nuts, olive oil, salt, freshly ground black pepper, garlic",italian,dinner
+rnlg-1461704,Orange-Basil Cooler,"basil, sugar, orange juice, soda water, fresh basil",american,drink
+rnlg-1471202,Dungeness Crab Risotto,"butter, onions, garlic, arborio, chicken broth, white wine, crab, parmesan cheese, sage, Salt",italian,dinner
+rnlg-1505749,Pineapple Mint Salad,"pineapple, unflavored gelatin, mint jelly, coloring, heavy whipping cream, sugar",american,dessert
+rnlg-1523133,Festive Guacamole Appetizers,"taco, cream cheese, guacamole, sweet yellow peppers, sweet red pepper, green pepper, fresh cilantro",mexican,appetizer
+rnlg-1525737,Salsa Chicken Salad,"mayonnaise, salsa, fresh cilantro, pepper, ready, sweet red pepper, avocado",mexican,salad
+rnlg-1569603,Devil’S Food Cupcakes With Vanilla Cream Filling,"Chocolate, Cocoa, Coffee, Milk, Flour, Baking Soda, Salt, Butter, Brown Sugar, Sugar, Eggs, Vanilla, _____, FILLING, Milk, All-purpose, Butter, Sugar, Powdered Sugar, Vanilla Bean, _____, Butter, Cocoa, Powdered Sugar, ¼, Vanilla",american,dessert
+rnlg-1579547,Carrot Cake Blondies,"All-purpose, Baking Powder, ¼, Salt, Cinnamon, ¼, Nutmeg, Butter, Brown Sugar, Vanilla, Eggs, Carrot, White Chocolate Chips",american,dessert
+rnlg-1587750,Artichoke Parmesan Sourdough Stuffing,"Butter, Mushrooms, Onions, Celery, Garlic, Chicken Broth, Bread, Hearts, Parmesan Cheese, Poultry Seasoning, Fresh Rosemary, Egg",american,side
+rnlg-1623729,"Pasta With Parsley, Goat Cheese, And Almonds","pasta, parsley, low-fat sour cream, milk, mustard, salt, ground black pepper, goat cheese",italian,dinner
+rnlg-1662470,Lori's Turnip Cake,"mushrooms, water, water, sugar, canola oil, Chinese sausage, shrimp, shallot, salt, rice flour, canola oil, garlic, chile, soy sauce, sesame oil, sugar",chinese,appetizer
+rnlg-1667256,Honey Mustard Teriyaki Chicken,"POUPON, teriyaki sauce, chicken breast halves",japanese,dinner
+rnlg-1722563,"""Best Yet"" Molasses Cookies Recipe","egg, white sugar, shortening, molasses, flour, cinnamon, ginger, baking soda, salt",american,dessert
+rnlg-1737344,Mongolian Beef,"White Rice, Beef, Cornstarch, Olive Oil, Canola Oil, Sesame Oil, Ginger Root, Garlic, Brown Sugar, Soy Sauce, Water, weight Broccoli, Sesame Seeds",chinese,dinner
+rnlg-1758817,Mrs. Le's Cha Gio (Spring Rolls),"chicken meat, black fungus, white onion, fresh crabmeat, shrimp, carrot, bean sprouts, egg, fish sauce, white pepper, rice, vegetable oil, vegetable, carrot, red pepper, lemon juice, sugar, boiling water, fish sauce",chinese,appetizer
+rnlg-1762198,"Chicken, Potato, Squash and Artichoke Hash","white-, butternut, butter, onions, chicken thighs, chicken breasts, directions, whipping cream, Parmesan cheese, tarragon, tarragon sprigs",american,dinner
+rnlg-1786932,Easy Persimmon and Mozzarella Cheese Salad,"Mozzarella cheese, Fresh basil, Olive oil, Salt, ground black pepper",italian,salad
+rnlg-1829879,Foinikota,"dates, walnuts, vegetable oil, vegetable butter, sugar, orange juice, cognac, vanilla, baking powder, flour, sugar, pack coconut flakes, water, honey",greek,dessert
+rnlg-1853446,Pesto Sandwich Loaf,"bread, chicken, pesto sauce, yellow bell pepper, tomatoes, mozzarella cheese",italian,dinner
+rnlg-1919533,Kiki's Authentic Tiramisu,"eggs, sugar, marsala wine, mascarpone cheese, biscuit, espresso, cocoa, chocolate",italian,dessert
+rnlg-2079498,Itallian Pasta Salad,"onion, cucumber, tomatoes, black olives, bellpepper, parmesan cheese, salami, peperoni, salt, itallian dressing, ronzoni italliano trio",italian,salad
+rnlg-2083608,Baked Lemon Cheesecake,"butter, ground almonds, eggs, pich salt, caster sugar, cheese, ricotta cheese, lemons, cream, cornflour",american,dessert
+rnlg-2091209,Soup Royale,"flour, parmesan, eggs, butter, chicken, salt, nutmeg",french,soup
+rnlg-2103281,Hamburger - Onion Pie,"biscuit baking mix, cream light, ground beef, onions, salt, black pepper, monosodium glutamate, biscuit baking, eggs, cottage cheese, paprika",american,dinner
+rnlg-2110836,Sour Cream Banana Bread,"flour, sugar, baking soda, salt, bananas, egg, oil, sour cream",american,bread
+rnlg-2115897,Halloween Cocktail,"Bourbon, orange juice, triple sec, lemon juice, olive",american,drink
+rnlg-2122372,Lemon Spaghetti with Jumbo Shrimp,"extra-virgin olive oil, shrimp, kosher salt, freshly ground black pepper, spaghetti, extra-virgin olive oil, lemon zest, lemon juice, kosher salt, freshly ground black pepper, fresh basil, capers",italian,dinner
+rnlg-2141073,Greek Flat Breads,"milk, unsalted butter, unbleached white flour, active dry yeast, salt, sugar, eggs, kalamata olive, garlic, feta, walnuts, raisins, extra virgin olive oil, eggs, water, salt",greek,bread
+rnlg-2141471,Curry,"soy sauce, curry powder, garlic, basil, red pepper, oregano, ground black pepper, lamb, coconut oil, coconut milk, onion, bell pepper, carrot, green onion, bay leaves",indian,dinner
+rnlg-2146200,Penne with Cabbage and Potatoes,"whole wheat penne, green cabbage, potato, unsalted butter, extra-virgin olive oil, garlic, rosemary, thyme, Salt, cheese, freshly grated Parmigiano-Reggiano",italian,dinner
+rnlg-2147064,Cranberry Bran Muffins,"orange juice, applesauce, brown sugar, bran, whole wheat flour, baking powder, cranberries, pecans",american,dessert
+rnlg-2168014,Chocolate Stuffed Heart-Shaped French Toast with Raspberry Sauce,"thin bittersweet chocolate bar, eggs, vanilla, milk, bread, butter, fresh raspberries, sugar, Confectioners",american,breakfast
+rnlg-2213256,Angel-Hair Pasta with Sauteed Oysters and Chorizo,"extra-virgin olive oil, sausage, butter, flour, paprika, freshly ground white pepper, cayenne pepper, salt, sherry, heavy cream, oysters, angel-hair pasta, orange zest",italian,dinner
+rnlg-2217392,Roasted Spaghetti Squash and Kale,"Olive Oil, Salt, bunches, Onion, Chili Powder, Balsamic Vinegar",american,side
+rnlg-2225622,Blueberry Greek Yogurt Smoothie,"banana, blueberries, Greek Yogurt, cinnamon",american,drink

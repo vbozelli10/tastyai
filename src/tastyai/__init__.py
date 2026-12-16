@@ -1,0 +1,1 @@
+"""TastyAI meal-recommendation assistant."""

@@ -1,0 +1,1501 @@
+name,occurrences,cumulative_share,fdc_id,usda_description,similarity,reviewed
+salt,26872,0.0463,173468,"Salt, table",0.824,true
+garlic,17497,0.0765,169230,"Garlic, raw",0.82,true
+olive oil,14386,0.1012,171413,"Oil, olive, salad or cooking",0.733,true
+onion,12622,0.123,1104962,"Onions, white, raw",0.781,true
+butter,10514,0.1411,173410,"Butter, salted",0.789,true
+sugar,10458,0.1591,169655,"Sugars, granulated",0.725,true
+water,10320,0.1769,174158,"Water, bottled, generic",0.748,true
+eggs,8497,0.1916,171287,"Egg, whole, raw, fresh",0.832,true
+parmesan cheese,7278,0.2041,173431,"Cheese, parmesan, shredded",0.78,true
+pepper,6779,0.2158,170931,"Spices, pepper, black",0.765,true
+milk,6348,0.2267,171265,"Milk, whole, 3.25% milkfat, with added vitamin D",0.687,true
+black pepper,6310,0.2376,170931,"Spices, pepper, black",0.765,true
+flour,5573,0.2472,168936,"Wheat flour, white, all-purpose, enriched, unbleached",0.771,true
+lemon juice,4503,0.2549,167747,"Lemon juice, raw",0.845,true
+tomatoes,4408,0.2625,1750354,"Tomato, roma",0.848,true
+parsley,4168,0.2697,170416,"Parsley, fresh",0.788,true
+egg,3900,0.2764,171287,"Egg, whole, raw, fresh",0.832,true
+brown sugar,3519,0.2825,168833,"Sugars, brown",0.819,true
+all purpose flour,3518,0.2886,168936,"Wheat flour, white, all-purpose, enriched, unbleached",0.771,true
+mozzarella cheese,3406,0.2944,170845,"Cheese, mozzarella, whole milk",0.801,true
+celery,3394,0.3003,169988,"Celery, raw",0.844,true
+vegetable oil,3214,0.3058,171411,"Oil, soybean, salad or cooking",0.879,true
+soy sauce,3097,0.3112,174279,Soy sauce made from hydrolyzed vegetable protein,0.74,true
+kosher salt,3072,0.3165,173468,"Salt, table",0.629,true
+basil,2957,0.3216,172232,"Basil, fresh",0.779,true
+onions,2954,0.3266,170000,"Onions, raw",0.838,true
+ground beef,2686,0.3313,168608,"Beef, grass-fed, ground, raw",0.804,true
+mushrooms,2665,0.3359,169251,"Mushrooms, white, raw",0.808,true
+garlic powder,2652,0.3404,171325,"Spices, garlic powder",0.82,true
+cilantro,2627,0.345,169997,"Coriander (cilantro) leaves, raw",0.62,true
+baking powder,2600,0.3494,172805,"Leavening agents, baking powder, low-sodium",0.678,true
+oregano,2491,0.3537,171328,"Spices, oregano, dried",0.649,true
+ginger,2457,0.358,170926,"Spices, ginger, ground",0.695,true
+sour cream,2438,0.3622,2346387,"Cream, sour, full fat",0.816,true
+oil,2437,0.3664,171411,"Oil, soybean, salad or cooking",0.879,true
+cheddar cheese,2433,0.3706,328637,"Cheese, cheddar",0.877,true
+carrots,2219,0.3744,170393,"Carrots, raw",0.861,true
+cream cheese,2192,0.3782,173418,"Cheese, cream",0.862,true
+unsalted butter,2141,0.3818,173430,"Butter, without salt",0.847,true
+green onions,2113,0.3855,170006,"Onions, young green, tops only",0.731,true
+tomato sauce,2096,0.3891,169074,"Tomato sauce, canned, no salt added",0.807,true
+green pepper,2077,0.3927,2258588,"Peppers, bell, green, raw",0.707,true
+chicken breasts,2048,0.3962,171052,"Chicken, broilers or fryers, meat only, raw",0.881,true
+vanilla,1948,0.3996,173471,Vanilla extract,0.842,true
+mayonnaise,1944,0.4029,171009,"Salad dressing, mayonnaise, regular",0.9,true
+cinnamon,1939,0.4063,171320,"Spices, cinnamon, ground",0.705,true
+chicken broth,1917,0.4096,174536,"Soup, chicken broth, ready-to-serve",0.738,true
+red onion,1823,0.4127,790577,"Onions, red, raw",0.807,true
+tomato paste,1812,0.4158,2685580,"Tomato, paste, canned, without salt added",0.724,true
+honey,1794,0.4189,169640,Honey,1.0,true
+lemon,1768,0.422,167747,"Lemon juice, raw",0.772,true
+margarine,1758,0.425,172347,"Margarine, regular, 80% fat, composite, tub, with salt",0.713,true
+zucchini,1726,0.428,169291,"Squash, summer, zucchini, includes skin, raw",0.662,true
+worcestershire sauce,1688,0.4309,171610,"Sauce, worcestershire",0.866,true
+paprika,1675,0.4338,171329,"Spices, paprika",0.811,true
+dried oregano,1654,0.4366,171328,"Spices, oregano, dried",0.825,true
+chili powder,1622,0.4394,171319,"Spices, chili powder",0.826,true
+bacon,1598,0.4422,167914,"Pork, cured, bacon, cooked, baked",0.838,true
+baking soda,1590,0.4449,175040,"Leavening agents, baking soda",0.715,true
+cornstarch,1581,0.4476,169698,Cornstarch,1.0,true
+vanilla extract,1558,0.4503,173471,Vanilla extract,1.0,true
+carrot,1545,0.453,170393,"Carrots, raw",0.826,true
+heavy cream,1537,0.4556,2346386,"Cream, heavy",0.843,true
+potatoes,1510,0.4582,170026,"Potatoes, flesh and skin, raw",0.945,true
+lime juice,1500,0.4608,168156,"Lime juice, raw",0.858,true
+chicken,1438,0.4633,171052,"Chicken, broilers or fryers, meat only, raw",0.928,true
+ground cumin,1438,0.4658,170923,"Spices, cumin seed",0.72,true
+shrimp,1431,0.4682,175179,"Crustaceans, shrimp, raw",0.732,true
+thyme,1385,0.4706,173470,"Thyme, fresh",0.798,true
+cayenne pepper,1266,0.4728,170932,"Spices, pepper, red or cayenne",0.718,true
+sesame oil,1260,0.475,171016,"Oil, sesame, salad or cooking",0.746,true
+nutmeg,1245,0.4771,171326,"Spices, nutmeg, ground",0.701,true
+red bell pepper,1234,0.4792,2258590,"Peppers, bell, red, raw",0.785,true
+vinegar,1232,0.4814,173469,"Vinegar, cider",0.842,true
+dry white wine,1202,0.4834,174837,"Alcoholic beverage, wine, table, white",0.665,true
+basil leaves,1176,0.4855,172232,"Basil, fresh",0.906,true
+chicken stock,1175,0.4875,172884,"Soup, stock, chicken, home-prepared",0.672,true
+canola oil,1155,0.4895,172336,"Oil, canola",0.891,true
+scallions,1143,0.4914,170005,"Onions, spring or scallions (includes tops and bulb), raw",0.657,true
+ground cinnamon,1139,0.4934,171320,"Spices, cinnamon, ground",0.813,true
+cheese,1128,0.4953,171251,"Cheese, swiss",0.826,true
+spaghetti,1121,0.4973,169736,"Pasta, dry, enriched",0.872,true
+dried basil,1076,0.4991,171317,"Spices, basil, dried",0.806,true
+sea salt,1056,0.5009,173468,"Salt, table",0.722,true
+pecans,1024,0.5027,170182,"Nuts, pecans",0.822,true
+shallots,1006,0.5044,170499,"Shallots, raw",0.855,true
+rice,996,0.5062,168877,"Rice, white, long-grain, regular, raw, enriched",0.669,true
+tomato,985,0.5079,1750354,"Tomato, roma",0.853,true
+dijon mustard,967,0.5095,172234,"Mustard, prepared, yellow",0.619,true
+green onion,963,0.5112,170006,"Onions, young green, tops only",0.703,true
+garlic salt,952,0.5128,173468,"Salt, table",0.68,true
+italian seasoning,950,0.5145,171331,"Spices, poultry seasoning",0.694,true
+balsamic vinegar,911,0.516,172241,"Vinegar, balsamic",0.902,true
+white wine,907,0.5176,174837,"Alcoholic beverage, wine, table, white",0.752,true
+ricotta cheese,893,0.5191,170851,"Cheese, ricotta, whole milk",0.81,true
+red pepper flakes,890,0.5207,2258590,"Peppers, bell, red, raw",0.722,true
+granulated sugar,887,0.5222,169655,"Sugars, granulated",0.881,true
+parmesan,873,0.5237,173431,"Cheese, parmesan, shredded",0.736,true
+cumin,861,0.5252,170923,"Spices, cumin seed",0.737,true
+orange juice,861,0.5267,169098,"Orange juice, raw (Includes foods for USDA's Food Distribution Program)",0.774,true
+bay leaf,856,0.5281,170917,"Spices, bay leaf",0.793,true
+almonds,842,0.5296,170567,"Nuts, almonds",0.832,true
+buttermilk,829,0.531,2259792,"Buttermilk, low fat",0.806,true
+walnuts,828,0.5324,170187,"Nuts, walnuts, english",0.817,true
+spinach,824,0.5339,168462,"Spinach, raw",0.821,true
+ketchup,820,0.5353,747693,"Ketchup, restaurant",0.843,true
+red pepper,820,0.5367,2258590,"Peppers, bell, red, raw",0.748,true
+curry powder,816,0.5381,170924,"Spices, curry powder",0.817,true
+feta cheese,812,0.5395,173420,"Cheese, feta",0.851,true
+rosemary,812,0.5409,173473,"Rosemary, fresh",0.802,true
+red wine vinegar,794,0.5423,172240,"Vinegar, red wine",0.9,true
+chives,780,0.5436,169994,"Chives, raw",0.814,true
+raisins,778,0.545,168166,"Raisins, seeded",0.836,true
+cucumber,772,0.5463,169225,"Cucumber, peeled, raw",0.761,true
+green bell pepper,763,0.5476,2258588,"Peppers, bell, green, raw",0.76,true
+cherry tomatoes,759,0.5489,170096,"Tomatoes, yellow, raw",0.715,true
+lime,757,0.5502,168155,"Limes, raw",0.784,true
+spaghetti sauce,752,0.5515,171192,"Sauce, pasta, spaghetti/marinara, ready-to-serve",0.683,true
+flat leaf parsley,733,0.5528,170416,"Parsley, fresh",0.672,true
+lean ground beef,733,0.554,174036,"Beef, ground, 80% lean meat / 20% fat, raw",0.762,true
+yellow onion,727,0.5553,790646,"Onions, yellow, raw",0.806,true
+powdered sugar,718,0.5565,169656,"Sugars, powdered",0.873,true
+lasagna noodles,713,0.5578,169736,"Pasta, dry, enriched",0.872,true
+mint,707,0.559,173475,"Spearmint, fresh",0.925,true
+bay leaves,702,0.5602,170917,"Spices, bay leaf",0.793,true
+frozen spinach,699,0.5614,168462,"Spinach, raw",0.718,true
+cream of mushroom soup,695,0.5626,172915,"Soup, cream of mushroom, canned, prepared with equal volume water",0.763,true
+white sugar,691,0.5638,169655,"Sugars, granulated",0.881,true
+bell pepper,687,0.565,2258590,"Peppers, bell, red, raw",0.744,true
+chicken breast,677,0.5661,171052,"Chicken, broilers or fryers, meat only, raw",0.881,true
+boiling water,676,0.5673,173647,"Beverages, water, tap, drinking",0.69,true
+nuts,674,0.5684,170567,"Nuts, almonds",0.777,true
+onion powder,674,0.5696,171327,"Spices, onion powder",0.833,true
+sauce,668,0.5708,171610,"Sauce, worcestershire",0.781,true
+black olives,667,0.5719,169095,"Olives, ripe, canned (jumbo-super colossal)",0.749,true
+coconut milk,658,0.573,170172,"Nuts, coconut milk, raw (liquid expressed from grated meat and water)",0.648,true
+hamburger,652,0.5742,168608,"Beef, grass-fed, ground, raw",0.832,true
+crushed red pepper flakes,647,0.5753,170106,"Peppers, hot chili, red, raw",0.687,true
+fish sauce,641,0.5764,174531,"Sauce, fish, ready-to-serve",0.762,true
+shallot,627,0.5775,170499,"Shallots, raw",0.792,true
+broccoli,619,0.5785,170379,"Broccoli, raw",0.826,true
+ground ginger,618,0.5796,170926,"Spices, ginger, ground",0.797,true
+egg whites,616,0.5807,172183,"Egg, white, raw, fresh",0.755,true
+dried thyme,610,0.5817,170938,"Spices, thyme, dried",0.801,true
+sesame seeds,609,0.5828,170151,"Seeds, sesame seeds, whole, roasted and toasted",0.756,true
+ham,608,0.5838,173865,"Ham, minced",0.755,true
+shortening,608,0.5849,173584,"Shortening, vegetable, household, composite",0.691,true
+egg yolks,606,0.5859,172184,"Egg, yolk, raw, fresh",0.784,true
+cottage cheese,602,0.5869,169078,"Cheese, cottage, with vegetables",0.792,true
+cream of chicken soup,596,0.588,174567,"Soup, cream of chicken, dry, mix, prepared with water",0.764,true
+lemon zest,587,0.589,167749,"Lemon peel, raw",0.94,true
+cooking spray,586,0.59,171430,"Oil, PAM cooking spray, original",0.763,true
+dry mustard,584,0.591,170929,"Spices, mustard seed, ground",0.796,true
+asparagus,578,0.592,168389,"Asparagus, raw",0.834,true
+chicken breast halves,578,0.593,2727569,"Chicken, breast, meat and skin, raw",0.636,true
+pasta,574,0.594,169736,"Pasta, dry, enriched",0.872,true
+rice vinegar,573,0.595,172240,"Vinegar, red wine",0.768,true
+turmeric,573,0.5959,172231,"Spices, turmeric, ground",0.725,true
+pine nuts,568,0.5969,2346392,"Nuts, pine nuts, raw",0.822,true
+white pepper,563,0.5979,170933,"Spices, pepper, white",0.774,true
+lettuce,553,0.5988,168431,"Lettuce, red leaf, raw",0.767,true
+cream,540,0.5998,2346386,"Cream, heavy",0.779,true
+corn,539,0.6007,169998,"Corn, sweet, yellow, raw",0.804,true
+green beans,536,0.6016,169961,"Beans, snap, green, raw",0.73,true
+sharp cheddar cheese,535,0.6026,170899,"Cheese, cheddar, sharp, sliced",0.812,true
+cabbage,531,0.6035,169975,"Cabbage, raw",0.837,true
+pepperoni,520,0.6044,174575,"Pepperoni, beef and pork, sliced",0.743,true
+bread crumbs,518,0.6053,174924,"Bread, white, commercially prepared (includes soft bread crumbs)",0.672,true
+salsa,518,0.6061,174524,"Sauce, salsa, ready-to-serve",0.72,true
+capers,517,0.607,172238,"Capers, canned",0.804,true
+eggplant,514,0.6079,2685577,"Eggplant, raw",0.831,true
+pizza sauce,509,0.6088,172880,"Sauce, pizza, canned, ready-to-serve",0.715,true
+ground nutmeg,507,0.6097,171326,"Spices, nutmeg, ground",0.796,true
+frozen peas,504,0.6105,170020,"Peas and onions, frozen, unprepared",0.795,true
+half and half,502,0.6114,171308,"Cream, half and half, lowfat",0.726,true
+monterey jack cheese,492,0.6123,2647438,"Cheese, monterey jack, solid",0.803,true
+cloves,487,0.6131,171321,"Spices, cloves, ground",0.718,true
+yogurt,483,0.6139,171284,"Yogurt, plain, whole milk",0.727,true
+peanut oil,480,0.6148,171410,"Oil, peanut, salad or cooking",0.763,true
+dill,477,0.6156,170925,"Spices, dill seed",0.74,true
+green chilies,477,0.6164,170497,"Peppers, hot chili, green, raw",0.691,true
+cilantro leaves,471,0.6172,169997,"Coriander (cilantro) leaves, raw",0.787,true
+cider vinegar,470,0.618,173469,"Vinegar, cider",0.894,true
+ground coriander,470,0.6188,170922,"Spices, coriander seed",0.704,true
+mozzarella,466,0.6196,170845,"Cheese, mozzarella, whole milk",0.774,true
+whipping cream,466,0.6204,170859,"Cream, fluid, heavy whipping",0.784,true
+mint leaves,465,0.6212,173475,"Spearmint, fresh",0.925,true
+strawberries,464,0.622,167762,"Strawberries, raw",0.86,true
+black beans,461,0.6228,173734,"Beans, black, mature seeds, raw",0.718,true
+swiss cheese,452,0.6236,171251,"Cheese, swiss",0.887,true
+cornmeal,446,0.6244,169750,"Cornmeal, whole-grain, white",0.781,true
+coconut,442,0.6251,170579,"Nuts, coconut meat, dried (desiccated), toasted",0.752,true
+green peppers,441,0.6259,170427,"Peppers, sweet, green, raw",0.745,true
+plum tomatoes,441,0.6267,1750354,"Tomato, roma",0.709,true
+evaporated milk,435,0.6274,171302,"Milk, evaporated, 2% fat, with added vitamin A and vitamin D",0.743,true
+lemons,435,0.6282,167746,"Lemons, raw, without peel",0.757,true
+soda,434,0.6289,173199,"Carbonated beverage, cream soda",0.707,true
+cauliflower,430,0.6296,169986,"Cauliflower, raw",0.847,true
+wheat flour,427,0.6304,169754,"Wheat flour, white, all-purpose, enriched, calcium-fortified",0.715,true
+avocado,424,0.6311,171706,"Avocados, raw, California",0.753,true
+white vinegar,422,0.6318,172240,"Vinegar, red wine",0.776,false
+flour tortillas,421,0.6326,175037,"Tortillas, ready-to-bake or -fry, flour, refrigerated",0.743,false
+maple syrup,420,0.6333,169661,"Syrups, maple",0.853,false
+red wine,415,0.634,172240,"Vinegar, red wine",0.849,false
+mirin,413,0.6347,172442,Miso,0.61,false
+vegetable stock,409,0.6354,172885,"Soup, stock, fish, home-prepared",0.584,false
+active dry yeast,408,0.6361,175043,"Leavening agents, yeast, baker's, active dry",0.731,false
+arborio rice,406,0.6368,169726,"Wild rice, raw",0.625,false
+breadcrumbs,403,0.6375,171714,"Breadfruit, raw",0.756,false
+coriander,403,0.6382,170922,"Spices, coriander seed",0.768,false
+crushed pineapple,401,0.6389,2346398,"Pineapple, raw",0.75,false
+crushed tomatoes,398,0.6396,170501,"Tomatoes, crushed, canned",0.857,false
+cooking oil,396,0.6403,171413,"Oil, olive, salad or cooking",0.751,false
+linguine,387,0.6409,172420,"Lentils, raw",0.496,false
+cayenne,386,0.6416,170932,"Spices, pepper, red or cayenne",0.54,false
+italian sausage,383,0.6423,171631,"Sausage, Italian, pork, mild, raw",0.718,false
+baby spinach,375,0.6429,1750352,"Spinach, baby",0.899,false
+crushed red pepper,375,0.6436,170108,"Peppers, sweet, red, raw",0.709,false
+jalapeno pepper,369,0.6442,168576,"Peppers, jalapeno, raw",0.796,false
+part skim mozzarella cheese,368,0.6448,170847,"Cheese, mozzarella, part skim milk",0.896,false
+water chestnuts,367,0.6455,2515377,"Flour, chestnut",0.705,false
+beef broth,365,0.6461,172923,"Soup, beef broth, cubed, prepared with water",0.709,false
+catsup,365,0.6467,168556,Catsup,1.0,false
+white onion,365,0.6473,1104962,"Onions, white, raw",0.808,false
+chicken thighs,361,0.648,2727567,"Chicken, thigh, meat and skin, raw",0.745,false
+apple cider vinegar,359,0.6486,173469,"Vinegar, cider",0.806,false
+orange,356,0.6492,169918,"Oranges, raw, Florida",0.7,false
+sage,356,0.6498,170935,"Spices, sage, ground",0.624,false
+white wine vinegar,356,0.6504,172240,"Vinegar, red wine",0.807,false
+oleo,355,0.651,172452,Okara,0.643,false
+prosciutto,355,0.6517,170851,"Cheese, ricotta, whole milk",0.653,false
+vegetable broth,355,0.6523,171583,"Soup, vegetable broth, ready to serve",0.743,false
+bread,354,0.6529,172686,"Bread, wheat",0.822,false
+coarse salt,354,0.6535,173468,"Salt, table",0.651,false
+sake,353,0.6541,167723,"Alcoholic beverage, rice (sake)",0.672,false
+cool whip,352,0.6547,169720,"Wheat, soft white",0.603,false
+apples,350,0.6553,171689,"Apples, raw, without skin",0.735,false
+ground cloves,350,0.6559,171321,"Spices, cloves, ground",0.793,false
+penne pasta,350,0.6565,169728,"Pasta, fresh-refrigerated, plain, cooked",0.626,false
+mustard,348,0.6571,172234,"Mustard, prepared, yellow",0.741,false
+sweet potatoes,344,0.6577,170088,"Sweet potato, cooked, candied, home-prepared",0.785,false
+molasses,343,0.6583,168820,Molasses,1.0,false
+tabasco sauce,343,0.6589,174528,"Sauce, ready-to-serve, pepper, TABASCO",0.755,false
+bananas,342,0.6595,173944,"Bananas, raw",0.843,false
+broccoli florets,341,0.6601,169330,"Broccoli, flower clusters, raw",0.731,false
+parsley leaves,340,0.6606,170416,"Parsley, fresh",0.72,false
+chickpeas,339,0.6612,2779255,"Chickpeas, puffed",0.831,false
+yeast,337,0.6618,175042,"Leavening agents, yeast, baker's, compressed",0.589,false
+cumin seeds,335,0.6624,170923,"Spices, cumin seed",0.851,false
+salad oil,335,0.663,171413,"Oil, olive, salad or cooking",0.734,false
+ground pork,331,0.6635,2514745,"Pork, ground, raw",0.834,false
+cucumbers,328,0.6641,169225,"Cucumber, peeled, raw",0.765,false
+velveeta cheese,321,0.6647,173448,KRAFT VELVEETA Pasteurized Process Cheese Spread,0.711,false
+ground turkey,317,0.6652,171505,"Turkey, Ground, raw",0.82,false
+pineapple,317,0.6657,2346398,"Pineapple, raw",0.834,false
+gingerroot,312,0.6663,169231,"Ginger root, raw",0.787,false
+taco seasoning,311,0.6668,172243,"Seasoning mix, dry, taco, original",0.726,false
+parsley flakes,309,0.6674,170416,"Parsley, fresh",0.721,false
+pepper sauce,307,0.6679,174528,"Sauce, ready-to-serve, pepper, TABASCO",0.713,false
+self rising flour,307,0.6684,168895,"Wheat flour, white, all-purpose, self-rising, enriched",0.722,false
+pineapple juice,306,0.6689,167792,Orange Pineapple Juice Blend,0.807,false
+sausage,305,0.6695,174269,"Sausage, meatless",0.787,false
+tarragon,305,0.67,170937,"Spices, tarragon, dried",0.682,false
+garam masala,304,0.6705,171181,"SMART SOUP, Indian Bean Masala",0.573,false
+peanut butter,304,0.671,2262072,"Peanut butter, creamy",0.839,false
+corn tortillas,302,0.6716,175036,"Tortillas, ready-to-bake or -fry, corn",0.756,false
+sweet onion,302,0.6721,170008,"Onions, sweet, raw",0.779,false
+egg white,301,0.6726,172183,"Egg, white, raw, fresh",0.758,false
+french bread,301,0.6731,174091,"Bread, french or vienna, whole wheat",0.732,false
+couscous,300,0.6736,169700,"Couscous, cooked",0.85,false
+blueberries,299,0.6741,171711,"Blueberries, raw",0.866,false
+provolone cheese,299,0.6747,170850,"Cheese, provolone",0.888,false
+tomato soup,295,0.6752,171591,"Soup, tomato, low sodium, with water",0.777,false
+jalapeno,294,0.6757,168576,"Peppers, jalapeno, raw",0.738,false
+ground turmeric,293,0.6762,172231,"Spices, turmeric, ground",0.807,false
+skim milk,292,0.6767,170887,"Yogurt, plain, skim milk",0.739,false
+prepared mustard,291,0.6772,172234,"Mustard, prepared, yellow",0.843,false
+kidney beans,288,0.6777,169885,"Beans, liquid from stewed kidney beans",0.783,false
+dried parsley,287,0.6782,170930,"Spices, parsley, dried",0.804,false
+heavy whipping cream,287,0.6787,170859,"Cream, fluid, heavy whipping",0.845,false
+lemongrass,286,0.6792,171184,"SMART SOUP, Vietnamese Carrot Lemongrass",0.626,false
+dry red wine,285,0.6797,172240,"Vinegar, red wine",0.718,false
+butternut squash,283,0.6801,169295,"Squash, winter, butternut, raw",0.761,false
+low sodium chicken broth,282,0.6806,171609,"Soup, chicken broth, low sodium, canned",0.792,false
+egg yolk,280,0.6811,172184,"Egg, yolk, raw, fresh",0.788,false
+parmigiano reggiano cheese,280,0.6816,171249,"Cheese, romano",0.662,false
+jalapeno peppers,279,0.6821,168576,"Peppers, jalapeno, raw",0.831,false
+stewed tomatoes,278,0.6826,170089,"Tomatoes, red, ripe, cooked, stewed",0.801,false
+fettuccine,276,0.683,173420,"Cheese, feta",0.589,false
+scallion,276,0.6835,170005,"Onions, spring or scallions (includes tops and bulb), raw",0.598,false
+tomato puree,275,0.684,2685582,"Tomato, puree, canned",0.825,false
+allspice,273,0.6844,171315,"Spices, allspice, ground",0.747,false
+tomato juice,273,0.6849,2003596,"Tomato juice, with added ingredients, from concentrate, shelf stable",0.727,false
+bean sprouts,271,0.6854,170383,"Brussels sprouts, raw",0.701,false
+peas,271,0.6859,170010,"Peas, edible-podded, raw",0.677,false
+romano cheese,270,0.6863,171249,"Cheese, romano",0.888,false
+marinara sauce,269,0.6868,171192,"Sauce, pasta, spaghetti/marinara, ready-to-serve",0.651,false
+none,268,0.6872,169886,"Chicken, meatless",0.543,false
+celery seed,266,0.6877,170920,"Spices, celery seed",0.828,false
+grape tomatoes,266,0.6882,321360,"Tomatoes, grape, raw",0.81,false
+almond extract,265,0.6886,173471,Vanilla extract,0.732,false
+limes,265,0.6891,168155,"Limes, raw",0.807,false
+italian parsley,264,0.6895,170416,"Parsley, fresh",0.701,false
+red onions,264,0.69,790577,"Onions, red, raw",0.833,false
+tortilla chips,262,0.6904,173143,"Tortilla chips, yellow, plain, salted",0.785,false
+kernel corn,261,0.6909,2710826,"Corn, sweet, yellow and white kernels,  fresh, raw",0.642,false
+leeks,261,0.6913,169246,"Leeks, (bulb and lower leaf-portion), raw",0.638,false
+confectioners' sugar,258,0.6918,169655,"Sugars, granulated",0.681,false
+peaches,255,0.6922,169928,"Peaches, yellow, raw",0.809,false
+thyme leaves,252,0.6927,168487,"Taro leaves, raw",0.68,false
+ground chuck,249,0.6931,171116,"Chicken, ground, raw",0.555,false
+corn syrup,247,0.6935,168836,"Syrups, corn, dark",0.752,false
+chocolate chips,244,0.6939,174953,"Cookies, chocolate chip, refrigerated dough",0.724,false
+ripe olives,244,0.6943,169095,"Olives, ripe, canned (jumbo-super colossal)",0.749,false
+greek yogurt,243,0.6948,171304,"Yogurt, Greek, plain, whole milk",0.737,false
+hoisin sauce,242,0.6952,172886,"Sauce, hoisin, ready-to-serve",0.763,false
+mushroom,242,0.6956,169251,"Mushrooms, white, raw",0.758,false
+red bell peppers,241,0.696,2258590,"Peppers, bell, red, raw",0.813,false
+red potatoes,241,0.6964,2346402,"Potatoes, red, without skin, raw",0.743,false
+toasted sesame oil,241,0.6968,171016,"Oil, sesame, salad or cooking",0.74,false
+long grain rice,239,0.6973,2512381,"Rice, white, long grain, unenriched, raw",0.698,false
+bread flour,238,0.6977,790146,"Flour, bread, white, enriched, unbleached",0.714,false
+goat cheese,238,0.6981,172197,"Cheese, goat, hard type",0.762,false
+rice wine vinegar,237,0.6985,172240,"Vinegar, red wine",0.813,false
+cream style corn,236,0.6989,169362,"Corn, sweet, white, canned, cream style, regular pack",0.713,false
+dry sherry,235,0.6993,2644283,"Lentils, dry",0.636,false
+low fat milk,234,0.6997,170875,"Milk, low sodium, fluid",0.757,false
+coconut oil,232,0.7001,171412,"Oil, coconut",0.88,false
+elbow macaroni,232,0.7005,169736,"Pasta, dry, enriched",0.872,false
+artichoke hearts,231,0.7009,167714,"Hearts of palm, raw",0.669,false
+ice,231,0.7013,167575,"Ice creams, vanilla",0.706,false
+ripe tomatoes,231,0.7017,170050,"Tomatoes, red, ripe, cooked",0.819,false
+marshmallows,229,0.7021,169664,"Toppings, marshmallow cream",0.797,false
+oyster sauce,229,0.7025,174529,"Sauce, oyster, ready-to-serve",0.799,false
+ground pepper,228,0.7029,170933,"Spices, pepper, white",0.714,false
+apple,227,0.7033,171689,"Apples, raw, without skin",0.631,false
+pizza dough,226,0.7037,172791,Phyllo dough,0.756,false
+jalapenos,225,0.704,168576,"Peppers, jalapeno, raw",0.735,false
+firm tofu,224,0.7044,173788,HOUSE FOODS Premium Firm Tofu,0.776,false
+potato,223,0.7048,170026,"Potatoes, flesh and skin, raw",0.945,false
+fennel,220,0.7052,169385,"Fennel, bulb, raw",0.657,false
+orange zest,219,0.7056,169103,"Orange peel, raw",0.625,false
+tahini,218,0.7059,169410,"Seeds, sesame butter, tahini, from raw and stone ground kernels",0.587,false
+yellow bell pepper,217,0.7063,2258589,"Peppers, bell, yellow, raw",0.783,false
+black peppercorns,215,0.7067,170931,"Spices, pepper, black",0.678,false
+yellow squash,215,0.7071,2685569,"Squash, summer, yellow, includes skin, raw",0.704,false
+pancetta,212,0.7074,170851,"Cheese, ricotta, whole milk",0.574,false
+peanuts,212,0.7078,2515376,"Peanuts, raw",0.869,false
+pumpkin,212,0.7082,168448,"Pumpkin, raw",0.822,false
+blue cheese,211,0.7085,172175,"Cheese, blue",0.846,false
+roma tomatoes,211,0.7089,1750354,"Tomato, roma",0.886,false
+chili sauce,210,0.7092,171595,"Sauce, tomato chili sauce, bottled, with salt",0.725,false
+ground cardamom,210,0.7096,170919,"Spices, cardamom",0.721,false
+seasoned salt,210,0.71,173468,"Salt, table",0.734,false
+white rice,210,0.7103,2779250,"Rice, white, puffed",0.754,false
+dry yeast,209,0.7107,175043,"Leavening agents, yeast, baker's, active dry",0.645,false
+cocoa,207,0.711,174122,"Beverages, Cocoa mix, powder",0.704,false
+shiitake mushrooms,207,0.7114,1750346,"Mushrooms, shiitake",0.892,false
+bell peppers,206,0.7118,2258590,"Peppers, bell, red, raw",0.774,false
+dried rosemary,206,0.7121,171333,"Spices, rosemary, dried",0.809,false
+low sodium soy sauce,206,0.7125,172473,"Soy sauce made from soy and wheat (shoyu), low sodium",0.811,false
+sweet red pepper,205,0.7128,170108,"Peppers, sweet, red, raw",0.747,false
+smoked paprika,204,0.7132,171329,"Spices, paprika",0.757,false
+banana,203,0.7135,173944,"Bananas, raw",0.765,false
+brandy,202,0.7139,169640,Honey,0.6,false
+chicken wings,202,0.7142,2727568,"Chicken, wing, meat and skin, raw",0.678,false
+ground red pepper,202,0.7146,2258590,"Peppers, bell, red, raw",0.723,false
+lemon peel,201,0.7149,167749,"Lemon peel, raw",0.876,false
+oregano leaves,200,0.7153,169272,"Pumpkin leaves, raw",0.696,false
+cinnamon stick,199,0.7156,174602,Bacon and beef sticks,0.676,false
+leek,199,0.7159,169246,"Leeks, (bulb and lower leaf-portion), raw",0.623,false
+romaine lettuce,199,0.7163,169247,"Lettuce, cos or romaine, raw",0.745,false
+barbecue sauce,198,0.7166,174523,"Sauce, barbecue",0.888,false
+dill weed,198,0.717,172233,"Dill weed, fresh",0.804,false
+rum,198,0.7173,174817,"Alcoholic beverage, distilled, rum, 80 proof",0.587,false
+sweetened condensed milk,198,0.7177,2758990,Sweetened condensed milk,1.0,false
+beer,197,0.718,168746,"Alcoholic beverage, beer, regular, all",0.686,false
+frozen broccoli,197,0.7183,169968,"Broccoli, frozen, chopped, unprepared",0.825,false
+beef stock,195,0.7187,172883,"Soup, stock, beef, home-prepared",0.643,false
+ground allspice,195,0.719,171315,"Spices, allspice, ground",0.83,false
+refried beans,194,0.7193,174296,"Refried beans, canned, vegetarian",0.844,false
+yellow cornmeal,194,0.7197,169697,"Cornmeal, whole-grain, yellow",0.837,false
+arugula,193,0.72,169387,"Arugula, raw",0.829,false
+beef,192,0.7203,168608,"Beef, grass-fed, ground, raw",0.735,false
+sun dried tomatoes,192,0.7207,168567,"Tomatoes, sun-dried",0.899,false
+red peppers,191,0.721,2258590,"Peppers, bell, red, raw",0.787,false
+taco seasoning mix,189,0.7213,172243,"Seasoning mix, dry, taco, original",0.804,false
+american cheese,188,0.7216,747429,"Cheese, American, restaurant",0.803,false
+gruyere cheese,188,0.722,171242,"Cheese, gruyere",0.893,false
+crescent rolls,187,0.7223,172795,"Rolls, french",0.686,false
+dry bread crumbs,186,0.7226,174928,"Bread, crumbs, dry, grated, plain",0.736,false
+canned tomatoes,185,0.7229,170501,"Tomatoes, crushed, canned",0.854,false
+oranges,185,0.7233,169918,"Oranges, raw, Florida",0.729,false
+cream of celery soup,183,0.7236,172907,"Soup, cream of celery, canned, prepared with equal volume water",0.767,false
+cake flour,182,0.7239,169723,"Wheat flour, white, cake, enriched",0.682,false
+eggplants,182,0.7242,169228,"Eggplant, raw",0.84,false
+frozen corn,182,0.7245,169217,"Corn, yellow, whole kernel, frozen, microwaved",0.701,false
+green bell peppers,182,0.7248,2258588,"Peppers, bell, green, raw",0.787,false
+snow peas,182,0.7251,170010,"Peas, edible-podded, raw",0.6,false
+avocados,180,0.7254,171706,"Avocados, raw, California",0.832,false
+whipped cream,180,0.7258,170860,"Cream, whipped, cream topping, pressurized",0.745,false
+brown rice,179,0.7261,2779256,"Brown rice, puffed",0.814,false
+celery salt,179,0.7264,169342,"Celery, cooked, boiled, drained, with salt",0.721,false
+ice cubes,179,0.7267,167575,"Ice creams, vanilla",0.659,false
+angel hair pasta,178,0.727,168901,"Pasta, homemade, made with egg, cooked",0.574,false
+mustard seeds,178,0.7273,170929,"Spices, mustard seed, ground",0.775,false
+pinto beans,178,0.7276,170086,"Beans, pinto, mature seeds, sprouted, raw",0.719,false
+cranberries,177,0.7279,171722,"Cranberries, raw",0.871,false
+dressing,177,0.7282,2758988,"Dressing, Ranch",0.79,false
+creme fraiche,176,0.7285,172737,"Cookies, vanilla sandwich with creme filling",0.592,false
+macaroni,176,0.7288,169736,"Pasta, dry, enriched",0.872,false
+raspberries,176,0.7291,167755,"Raspberries, raw",0.879,false
+seasoning salt,173,0.7294,173468,"Salt, table",0.755,false
+noodles,172,0.7297,168909,"Noodles, japanese, somen, cooked",0.777,false
+olives,172,0.73,169094,"Olives, ripe, canned (small-extra large)",0.702,false
+button mushrooms,171,0.7303,1750347,"Mushrooms, white button",0.873,false
+filling,171,0.7306,168822,"Pie fillings, apple, canned",0.614,false
+tuna,171,0.7309,173706,"Fish, tuna, fresh, bluefin, raw",0.626,false
+yellow onions,171,0.7312,790646,"Onions, yellow, raw",0.831,false
+cumin seed,170,0.7315,170923,"Spices, cumin seed",0.847,false
+coriander seeds,169,0.7318,170922,"Spices, coriander seed",0.84,false
+mushroom soup,169,0.7321,171611,"Soup, beef and mushroom, low sodium, chunk style",0.771,false
+white bread,169,0.7324,167532,"Bread, white wheat",0.865,false
+cocoa powder,168,0.7326,174122,"Beverages, Cocoa mix, powder",0.768,false
+cream of tartar,168,0.7329,175041,"Leavening agents, cream of tartar",0.783,false
+pimento,167,0.7332,168559,"Pimento, canned",0.776,false
+kalamata olives,166,0.7335,172926,"Olive loaf, pork",0.581,false
+marjoram,166,0.7338,170928,"Spices, marjoram, dried",0.637,false
+pineapple chunks,166,0.7341,2346398,"Pineapple, raw",0.747,false
+fennel seeds,165,0.7344,171323,"Spices, fennel seed",0.832,false
+sage leaves,165,0.7346,168575,"Grape leaves, raw",0.71,false
+pork chops,164,0.7349,2727575,"Pork, chop, center cut, raw",0.744,false
+dried cranberries,163,0.7352,171722,"Cranberries, raw",0.805,false
+pork,163,0.7355,167902,"Pork, fresh, ground, raw",0.736,false
+spinach leaves,162,0.7358,168575,"Grape leaves, raw",0.672,false
+green olives,161,0.736,332791,"Olives, green, Manzanilla, stuffed with pimiento",0.721,false
+saffron,161,0.7363,170934,"Spices, saffron",0.795,false
+cinnamon sticks,160,0.7366,174602,Bacon and beef sticks,0.728,false
+garbanzo beans,160,0.7369,173756,"Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",0.612,false
+baby spinach leaves,159,0.7372,1750352,"Spinach, baby",0.821,false
+dried oregano leaves,159,0.7374,171328,"Spices, oregano, dried",0.791,false
+pork tenderloin,159,0.7377,2646169,"Pork, loin, tenderloin, boneless, raw",0.732,false
+spring onions,159,0.738,170005,"Onions, spring or scallions (includes tops and bulb), raw",0.697,false
+turkey,159,0.7382,171505,"Turkey, Ground, raw",0.703,false
+baking potatoes,158,0.7385,170434,"Potatoes, white, flesh and skin, baked",0.791,false
+clams,158,0.7388,174214,"Mollusks, clam, mixed species, raw",0.737,false
+red kidney beans,158,0.7391,173744,"Beans, kidney, red, mature seeds, raw",0.749,false
+reduced sodium soy sauce,158,0.7393,172474,"Soy sauce, reduced sodium, made from hydrolyzed vegetable protein",0.794,false
+rolled oats,158,0.7396,2346396,"Oats, whole grain, rolled, old fashioned",0.812,false
+roasted red peppers,157,0.7399,170106,"Peppers, hot chili, red, raw",0.746,false
+lemon rind,156,0.7401,174959,"Cookies, ladyfingers, with lemon juice and rind",0.698,false
+radishes,156,0.7404,169276,"Radishes, raw",0.854,false
+vanilla ice cream,156,0.7407,167575,"Ice creams, vanilla",0.884,false
+russet potatoes,155,0.741,2346401,"Potatoes, russet, without skin, raw",0.786,false
+egg noodles,154,0.7412,169732,"Noodles, egg, enriched, cooked",0.795,false
+penne,154,0.7415,167780,Prune puree,0.654,false
+confectioners sugar,153,0.7417,169655,"Sugars, granulated",0.66,false
+dates,153,0.742,168191,"Dates, medjool",0.711,false
+italian dressing,153,0.7423,171019,"Salad dressing, italian dressing, commercial, regular",0.724,false
+parmigiano reggiano,152,0.7425,168564,"Radicchio, raw",0.545,false
+corn kernels,150,0.7428,2710826,"Corn, sweet, yellow and white kernels,  fresh, raw",0.721,false
+vodka,150,0.7431,174818,"Alcoholic beverage, distilled, vodka, 80 proof",0.685,false
+apple juice,149,0.7433,2003590,"Apple juice, with added vitamin C, from concentrate, shelf stable",0.711,false
+ginger ale,149,0.7436,174846,"Beverages, carbonated, ginger ale",0.779,false
+quinoa,149,0.7438,168917,"Quinoa, cooked",0.821,false
+green chiles,148,0.7441,169992,"Chicory greens, raw",0.61,false
+raw shrimp,148,0.7443,175179,"Crustaceans, shrimp, raw",0.813,false
+ginger root,146,0.7446,169231,"Ginger root, raw",0.871,false
+turmeric powder,146,0.7448,170461,Tomato powder,0.757,false
+bisquick,144,0.7451,171867,"Cookies, Marie biscuit",0.63,false
+crabmeat,144,0.7453,171721,"Crabapples, raw",0.711,false
+iceberg lettuce,144,0.7456,2346388,"Lettuce, iceberg, raw",0.827,false
+lowfat milk,144,0.7458,170872,"Milk, lowfat, fluid, 1% milkfat, with added vitamin A and vitamin D",0.687,false
+kale,143,0.7461,168421,"Kale, raw",0.779,false
+reduced sodium chicken broth,142,0.7463,172888,"Soup, chicken broth, less/reduced sodium, ready to serve",0.786,false
+feta,141,0.7466,173420,"Cheese, feta",0.767,false
+pecorino romano cheese,141,0.7468,171249,"Cheese, romano",0.763,false
+fennel seed,139,0.747,171323,"Spices, fennel seed",0.821,false
+saffron threads,139,0.7473,170934,"Spices, saffron",0.712,false
+tabasco,138,0.7475,174528,"Sauce, ready-to-serve, pepper, TABASCO",0.653,false
+mandarin oranges,137,0.7478,169105,"Tangerines, (mandarin oranges), raw",0.685,false
+salmon fillets,137,0.748,169068,Vegetarian fillets,0.738,false
+semi sweet chocolate chips,137,0.7482,167969,"Snacks, trail mix, regular, with chocolate chips, salted nuts and seeds",0.673,false
+hamburger buns,136,0.7485,167940,"Cinnamon buns, frosted (includes honey buns)",0.649,false
+ricotta,136,0.7487,170851,"Cheese, ricotta, whole milk",0.734,false
+sweet potato,136,0.7489,170088,"Sweet potato, cooked, candied, home-prepared",0.761,false
+coriander leaves,134,0.7492,169997,"Coriander (cilantro) leaves, raw",0.825,false
+golden raisins,134,0.7494,168164,"Raisins, golden, seedless",0.769,false
+teriyaki sauce,134,0.7496,171167,"Sauce, teriyaki, ready-to-serve",0.801,false
+part skim ricotta cheese,132,0.7499,171248,"Cheese, ricotta, part skim milk",0.882,false
+dried basil leaves,130,0.7501,171317,"Spices, basil, dried",0.764,false
+pasta shells,130,0.7503,172800,"Taco shells, baked",0.68,false
+green cabbage,129,0.7505,2346407,"Cabbage, green, raw",0.814,false
+miso,129,0.7507,172442,Miso,1.0,false
+asiago cheese,128,0.751,171251,"Cheese, swiss",0.643,false
+mango,128,0.7512,169910,"Mangos, raw",0.728,false
+pimentos,128,0.7514,168559,"Pimento, canned",0.745,false
+corn meal,127,0.7516,169739,Barley flour or meal,0.727,false
+basil leaf,126,0.7518,170917,"Spices, bay leaf",0.651,false
+cajun seasoning,126,0.7521,171331,"Spices, poultry seasoning",0.671,false
+dried italian seasoning,126,0.7523,171331,"Spices, poultry seasoning",0.62,false
+half and half cream,126,0.7525,171308,"Cream, half and half, lowfat",0.844,false
+onion salt,126,0.7527,170100,"Onions, cooked, boiled, drained, with salt",0.696,false
+pasta sauce,126,0.7529,171192,"Sauce, pasta, spaghetti/marinara, ready-to-serve",0.7,false
+sherry vinegar,126,0.7531,173469,"Vinegar, cider",0.705,false
+yellow pepper,126,0.7534,2258589,"Peppers, bell, yellow, raw",0.75,false
+creamed corn,125,0.7536,168920,"Corn grain, white",0.677,false
+cremini mushrooms,125,0.7538,2003601,"Mushroom, crimini",0.818,false
+oatmeal,125,0.754,172678,"Bread, oatmeal",0.838,false
+basmati rice,124,0.7542,169726,"Wild rice, raw",0.597,false
+chocolate,124,0.7544,173770,"SILK Chocolate, soymilk",0.738,false
+dried parsley flakes,124,0.7547,170930,"Spices, parsley, dried",0.775,false
+pitted kalamata olives,124,0.7549,172926,"Olive loaf, pork",0.603,false
+topping,124,0.7551,168758,"Toppings, strawberry",0.718,false
+vegetables,124,0.7553,170471,"Vegetables, mixed, frozen, unprepared",0.737,false
+fine sea salt,123,0.7555,173468,"Salt, table",0.667,false
+ghee,123,0.7557,171314,"Butter, Clarified butter (ghee)",0.618,false
+sweet italian sausage,123,0.7559,172952,"Sausage, Italian, sweet, links",0.791,false
+yukon gold potatoes,123,0.7561,2346403,"Potatoes, gold, without skin, raw",0.651,false
+cannellini beans,122,0.7564,2644281,"Beans, cannellini, dry",0.792,false
+english cucumber,122,0.7566,168409,"Cucumber, with peel, raw",0.612,false
+ground lamb,122,0.7568,174370,"Lamb, ground, raw",0.831,false
+anchovy fillets,121,0.757,169068,Vegetarian fillets,0.714,false
+lime zest,121,0.7572,168156,"Lime juice, raw",0.658,false
+mussels,121,0.7574,174216,"Mollusks, mussel, blue, raw",0.693,false
+sweet paprika,121,0.7576,171329,"Spices, paprika",0.712,false
+crisco,120,0.7578,171953,"Fish, cisco, raw",0.546,false
+unsweetened cocoa powder,120,0.758,169593,"Cocoa, dry powder, unsweetened",0.877,false
+sharp cheese,119,0.7582,170899,"Cheese, cheddar, sharp, sliced",0.747,false
+lime wedges,118,0.7584,168155,"Limes, raw",0.705,false
+low fat yogurt,118,0.7586,170886,"Yogurt, plain, low fat",0.838,false
+red cabbage,118,0.7588,169977,"Cabbage, red, raw",0.829,false
+corn oil,117,0.759,169867,"Oil, corn and canola",0.784,false
+ground meat,117,0.7592,172602,"Game meat, deer, ground, raw",0.729,false
+ice water,117,0.7594,173647,"Beverages, water, tap, drinking",0.678,false
+marsala wine,117,0.7596,174837,"Alcoholic beverage, wine, table, white",0.58,false
+spaghetti squash,117,0.7598,169298,"Squash, winter, spaghetti, raw",0.748,false
+pesto sauce,116,0.76,171579,"Sauce, pesto, ready-to-serve, refrigerated",0.72,false
+lemon wedges,115,0.7602,167749,"Lemon peel, raw",0.675,false
+poultry seasoning,115,0.7604,171331,"Spices, poultry seasoning",0.872,false
+sherry,114,0.7606,171719,"Cherries, sweet, raw",0.579,false
+taco sauce,114,0.7608,174523,"Sauce, barbecue",0.701,false
+baby carrots,113,0.761,168568,"Carrots, baby, raw",0.848,false
+frozen mixed vegetables,113,0.7612,170471,"Vegetables, mixed, frozen, unprepared",0.837,false
+yellow cake mix,113,0.7614,174947,"Cake, yellow, enriched, dry mix",0.778,false
+alfredo sauce,112,0.7616,171603,"Sauce, alfredo mix, dry",0.637,false
+caster sugar,112,0.7618,170674,"Sugar, turbinado",0.62,false
+horseradish,112,0.762,173472,"Horseradish, prepared",0.839,false
+seasoned bread crumbs,112,0.7622,172806,"Bread, crumbs, dry, grated, seasoned",0.763,false
+fat free milk,111,0.7624,173441,"Milk, fluid, 1% fat, without added vitamin A and vitamin D",0.705,false
+ground chicken,111,0.7626,171116,"Chicken, ground, raw",0.811,false
+sunflower oil,111,0.7628,171025,"Oil, sunflower, linoleic, (approx. 65%)",0.707,false
+unbleached all purpose flour,111,0.763,789951,"Flour, wheat, all-purpose, enriched, unbleached",0.796,false
+wonton wrappers,111,0.7631,172802,Wonton wrappers (includes egg roll wrappers),0.744,false
+fontina cheese,110,0.7633,170843,"Cheese, fontina",0.896,false
+fruit,110,0.7635,167953,Fruit syrup,0.777,false
+lasagne noodles,110,0.7637,168914,"Rice noodles, cooked",0.722,false
+lemon pepper,109,0.7639,170933,"Spices, pepper, white",0.675,false
+panko breadcrumbs,109,0.7641,171714,"Breadfruit, raw",0.624,false
+pork and beans,109,0.7643,173733,"Beans, baked, canned, with pork and tomato sauce",0.768,false
+applesauce,108,0.7645,2263892,"Applesauce, unsweetened, with added vitamin C",0.773,false
+liquid smoke,108,0.7646,167682,"Pectin, liquid",0.603,false
+long grain white rice,108,0.7648,2512381,"Rice, white, long grain, unenriched, raw",0.726,false
+flaked coconut,107,0.765,2515382,"Flour, coconut",0.757,false
+lettuce leaves,107,0.7652,169303,"Sweet potato leaves, raw",0.704,false
+creamy peanut butter,106,0.7654,2262072,"Peanut butter, creamy",0.926,false
+mascarpone cheese,106,0.7656,172178,"Cheese, camembert",0.695,false
+picante sauce,106,0.7658,174523,"Sauce, barbecue",0.678,false
+salmon,106,0.7659,173686,"Fish, salmon, Atlantic, wild, raw",0.7,false
+ingredients,105,0.7661,2003596,"Tomato juice, with added ingredients, from concentrate, shelf stable",0.62,false
+pitted black olives,105,0.7663,172926,"Olive loaf, pork",0.67,false
+vanilla bean,105,0.7665,173471,Vanilla extract,0.76,false
+club soda,104,0.7667,174842,"Beverages, carbonated, club soda",0.802,false
+grapeseed oil,104,0.7668,171028,"Oil, grapeseed",0.89,false
+cashews,103,0.767,170162,"Nuts, cashew nuts, raw",0.742,false
+dried apricots,103,0.7672,173941,"Apricots, dried, sulfured, uncooked",0.807,false
+onion soup mix,103,0.7674,171165,"Soup, onion, dry, mix",0.807,false
+spanish onion,103,0.7675,1104962,"Onions, white, raw",0.649,false
+unsweetened coconut milk,103,0.7677,2257045,"Almond milk, unsweetened, plain, refrigerated",0.75,false
+garnish,102,0.7679,169230,"Garlic, raw",0.6,false
+granny smith apples,102,0.7681,1105664,"Apples, granny smith, with skin, raw",0.839,false
+hazelnuts,102,0.7682,2515375,"Nuts, hazelnuts or filberts, raw",0.752,false
+miracle whip,102,0.7684,171004,"Salad dressing, KRAFT MIRACLE WHIP FREE Nonfat Dressing",0.606,false
+nonstick cooking spray,102,0.7686,174149,"Beverages, OCEAN SPRAY, White Cranberry Peach",0.57,false
+salad,102,0.7688,169269,"Potato salad, home-prepared",0.753,false
+hamburger meat,101,0.769,173845,"Game meat, bear, raw",0.65,false
+rigatoni pasta,101,0.7691,169728,"Pasta, fresh-refrigerated, plain, cooked",0.563,false
+ro tel tomatoes,101,0.7693,1750354,"Tomato, roma",0.726,false
+baguette,100,0.7695,174092,"Bagels, whole grain white",0.582,false
+dry breadcrumbs,100,0.7696,2644283,"Lentils, dry",0.713,false
+prepared horseradish,100,0.7698,173472,"Horseradish, prepared",0.95,false
+pumpkin pie spice,100,0.77,171332,"Spices, pumpkin pie spice",0.913,false
+red curry paste,100,0.7702,170160,"Nuts, almond paste",0.548,false
+sea scallops,100,0.7703,167742,"Mollusks, scallop, (bay and sea), cooked, steamed",0.708,false
+thin spaghetti,100,0.7705,168912,"Spaghetti, spinach, cooked",0.678,false
+cumin powder,98,0.7707,170461,Tomato powder,0.688,false
+italian bread,98,0.7708,174913,"Bread, Italian",0.894,false
+orange peel,98,0.771,169103,"Orange peel, raw",0.852,false
+orange rind,98,0.7712,169103,"Orange peel, raw",0.665,false
+chicken bouillon cubes,97,0.7713,171563,"Soup, chicken broth cubes, dry",0.635,false
+pistachios,97,0.7715,170184,"Nuts, pistachio nuts, raw",0.745,false
+ranch dressing,97,0.7717,2758988,"Dressing, Ranch",0.909,false
+vegetable cooking spray,97,0.7718,174149,"Beverages, OCEAN SPRAY, White Cranberry Peach",0.595,false
+peppers,96,0.772,169395,"Peppers, serrano, raw",0.738,false
+white beans,96,0.7722,175202,"Beans, white, mature seeds, raw",0.733,false
+white flour,96,0.7723,169748,"Corn flour, whole-grain, white",0.768,false
+biscuits,95,0.7725,172671,"Biscuits, mixed grain, refrigerated dough",0.757,false
+kaffir lime leaves,95,0.7727,168487,"Taro leaves, raw",0.623,false
+katakuriko,95,0.7728,168556,Catsup,0.537,false
+mayo,95,0.773,171002,"Salad dressing, KRAFT Mayo Light Mayonnaise",0.538,false
+okra,95,0.7732,169260,"Okra, raw",0.812,false
+salted butter,95,0.7733,173410,"Butter, salted",0.899,false
+soft bread crumbs,95,0.7735,174924,"Bread, white, commercially prepared (includes soft bread crumbs)",0.721,false
+tofu,95,0.7737,172451,"Tofu, fried",0.809,false
+nonfat yogurt,94,0.7738,2647437,"Yogurt, plain, nonfat",0.841,false
+maraschino cherries,93,0.774,167766,"Maraschino cherries, canned, drained",0.805,false
+none none,93,0.7741,172442,Miso,0.597,false
+orzo pasta,93,0.7743,169728,"Pasta, fresh-refrigerated, plain, cooked",0.565,false
+palm sugar,93,0.7745,169655,"Sugars, granulated",0.589,false
+red chili powder,93,0.7746,171319,"Spices, chili powder",0.746,false
+sweet basil,93,0.7748,172232,"Basil, fresh",0.747,false
+tortillas,93,0.7749,174081,"Tortillas, ready-to-bake or -fry, whole wheat",0.72,false
+baby arugula,92,0.7751,2710822,"Arugula, baby, raw",0.841,false
+coriander powder,92,0.7753,170461,Tomato powder,0.694,false
+graham cracker crumbs,92,0.7754,175083,"Nabisco, Nabisco Grahams Crackers",0.751,false
+green peas,92,0.7756,170419,"Peas, green, raw",0.785,false
+lentils,92,0.7757,172420,"Lentils, raw",0.821,false
+none onion,92,0.7759,170000,"Onions, raw",0.666,false
+scallops,92,0.776,174220,"Mollusks, scallop, mixed species, raw",0.705,false
+table salt,92,0.7762,173468,"Salt, table",0.865,false
+wine vinegar,92,0.7764,172240,"Vinegar, red wine",0.846,false
+cheddar,91,0.7765,328637,"Cheese, cheddar",0.853,false
+dried marjoram,91,0.7767,170928,"Spices, marjoram, dried",0.812,false
+ground white pepper,91,0.7768,170933,"Spices, pepper, white",0.767,false
+herbs,91,0.777,174156,"Beverages, tea, herb, brewed, chamomile",0.666,false
+ripe bananas,91,0.7771,790991,"Bananas, ripe and slightly ripe, raw",0.81,false
+watercress,91,0.7773,170068,"Watercress, raw",0.82,false
+clam juice,90,0.7775,171882,"Beverages, Clam and tomato juice, canned",0.796,false
+enchilada sauce,90,0.7776,174074,"Sauce, enchilada, red, mild, ready to serve",0.735,false
+smoked salmon,90,0.7778,173687,"Fish, salmon, chinook, smoked",0.775,false
+whipped topping,90,0.7779,170860,"Cream, whipped, cream topping, pressurized",0.735,false
+marinated artichoke hearts,89,0.7781,167714,"Hearts of palm, raw",0.627,false
+new potatoes,89,0.7782,170032,"Potatoes, raw, skin",0.693,false
+oats,89,0.7784,2779253,"Oats, puffed",0.761,false
+pizza crust,89,0.7785,167930,"Pie crust, refrigerated, regular, baked",0.645,false
+white onions,89,0.7787,1104962,"Onions, white, raw",0.834,false
+bulk italian sausage,88,0.7788,171631,"Sausage, Italian, pork, mild, raw",0.678,false
+cardamom,88,0.779,170919,"Spices, cardamom",0.808,false
+flat leaf parsley leaves,88,0.7791,169272,"Pumpkin leaves, raw",0.641,false
+sriracha,88,0.7793,171186,"Sauce, hot chile, sriracha",0.663,false
+pumpkin puree,87,0.7794,167780,Prune puree,0.784,false
+splenda sugar substitute,87,0.7796,170675,"Sweeteners, sugar substitute, granulated, brown",0.615,false
+sunflower seeds,87,0.7797,2515381,"Seeds, sunflower seed, kernel, raw",0.788,false
+white mushrooms,87,0.7799,169251,"Mushrooms, white, raw",0.846,false
+bow tie pasta,86,0.78,168901,"Pasta, homemade, made with egg, cooked",0.64,false
+napa cabbage,86,0.7802,168572,"Cabbage, napa, cooked",0.831,false
+rice flour,86,0.7803,168898,"Rice flour, brown",0.851,false
+squash,86,0.7805,169295,"Squash, winter, butternut, raw",0.686,false
+apple cider,85,0.7806,173469,"Vinegar, cider",0.747,false
+rotini pasta,85,0.7808,169728,"Pasta, fresh-refrigerated, plain, cooked",0.61,false
+brussels sprouts,84,0.7809,170383,"Brussels sprouts, raw",0.865,false
+chili flakes,84,0.7811,170106,"Peppers, hot chili, red, raw",0.649,false
+dried tarragon,84,0.7812,170937,"Spices, tarragon, dried",0.839,false
+frozen strawberries,84,0.7814,168174,"Strawberries, frozen, sweetened, sliced",0.819,false
+beets,83,0.7815,169145,"Beets, raw",0.823,false
+cardamom pods,83,0.7817,170483,"Drumstick pods, raw",0.645,false
+flank steak,83,0.7818,2646175,"Beef, flank, steak, boneless, choice, raw",0.684,false
+mustard seed,83,0.7819,170929,"Spices, mustard seed, ground",0.749,false
+red chili pepper,83,0.7821,170106,"Peppers, hot chili, red, raw",0.761,false
+salami,83,0.7822,172935,"Salami, cooked, beef",0.72,false
+sugar snap peas,83,0.7824,170010,"Peas, edible-podded, raw",0.586,false
+tamari,83,0.7825,174278,Soy sauce made from soy (tamari),0.478,false
+egg substitute,82,0.7826,173429,"Egg substitute, powder",0.864,false
+italian salad dressing,82,0.7828,171019,"Salad dressing, italian dressing, commercial, regular",0.763,false
+poppy seed,82,0.7829,171330,"Spices, poppy seed",0.821,false
+pork sausage,82,0.7831,174577,"Polish sausage, pork",0.818,false
+spaghetti noodles,82,0.7832,168914,"Rice noodles, cooked",0.736,false
+yellow mustard,82,0.7834,172234,"Mustard, prepared, yellow",0.809,false
+cauliflower florets,81,0.7835,169986,"Cauliflower, raw",0.701,false
+low fat cottage cheese,81,0.7836,169079,"Cheese, cream, low fat",0.778,false
+phyllo dough,81,0.7838,172791,Phyllo dough,1.0,false
+bittersweet chocolate,80,0.7839,167567,"Baking chocolate, unsweetened, liquid",0.674,false
+fat free less sodium chicken broth,80,0.7841,172888,"Soup, chicken broth, less/reduced sodium, ready to serve",0.723,false
+ground black pepper,80,0.7842,170931,"Spices, pepper, black",0.744,false
+orange marmalade,80,0.7843,168819,"Marmalade, orange",0.913,false
+chorizo sausage,79,0.7845,173859,"Sausage, pork, chorizo, link or ground, raw",0.665,false
+condensed cream of chicken soup,79,0.7846,171146,"Soup, cream of chicken, canned, condensed",0.846,false
+curry leaves,79,0.7847,168487,"Taro leaves, raw",0.685,false
+frozen green peas,79,0.7849,170105,"Peas, green, frozen, cooked, boiled, drained, with salt",0.69,false
+stock,79,0.785,172884,"Soup, stock, chicken, home-prepared",0.55,false
+sweet chili sauce,79,0.7851,171595,"Sauce, tomato chili sauce, bottled, with salt",0.67,false
+condensed cream of mushroom soup,78,0.7853,171155,"Soup, cream of mushroom, canned, condensed",0.849,false
+crescent dinner rolls,78,0.7854,175027,"Rolls, dinner, egg",0.722,false
+italian bread crumbs,78,0.7855,174913,"Bread, Italian",0.816,false
+lard,78,0.7857,171401,Lard,1.0,false
+panko bread crumbs,78,0.7858,174924,"Bread, white, commercially prepared (includes soft bread crumbs)",0.556,false
+pears,78,0.7859,169118,"Pears, raw",0.828,false
+salad dressing,78,0.7861,171005,"Salad dressing, russian dressing",0.84,false
+bacon bits,77,0.7862,169893,"Bacon bits, meatless",0.841,false
+beef bouillon cubes,77,0.7863,174618,"Sausage, beef, fresh, cooked",0.6,false
+creole seasoning,77,0.7865,171331,"Spices, poultry seasoning",0.601,false
+curd cottage cheese,77,0.7866,2346384,"Cottage cheese, full fat, large or small curd",0.782,false
+pimiento,77,0.7867,174576,"Pickle and pimiento loaf, pork",0.705,false
+wesson oil,77,0.7869,171425,"Oil, teaseed",0.627,false
+ziti pasta,77,0.787,169728,"Pasta, fresh-refrigerated, plain, cooked",0.594,false
+apricot preserves,76,0.7871,170645,"Jams and preserves, apricot",0.819,false
+coarse sea salt,76,0.7873,173468,"Salt, table",0.59,false
+corn chips,76,0.7874,167558,"Snacks, tortilla chips, plain, white corn, salted",0.664,false
+corn flakes,76,0.7875,174648,"Cereals ready-to-eat, RALSTON Corn Flakes",0.731,false
+dried sage,76,0.7877,170935,"Spices, sage, ground",0.64,false
+granulated garlic,76,0.7878,169230,"Garlic, raw",0.713,false
+parmesan parmigiano reggiano cheese,76,0.7879,173431,"Cheese, parmesan, shredded",0.673,false
+pitted ripe olives,76,0.7881,169095,"Olives, ripe, canned (jumbo-super colossal)",0.698,false
+quick cooking oats,76,0.7882,168873,"Oat bran, cooked",0.725,false
+reduced fat sour cream,76,0.7883,173442,"Sour cream, reduced fat",0.915,false
+rice wine,76,0.7885,172240,"Vinegar, red wine",0.711,false
+star anise,76,0.7886,171316,"Spices, anise seed",0.629,false
+tequila,76,0.7887,168753,"Alcoholic beverage, tequila sunrise, canned",0.708,false
+unsweetened applesauce,76,0.7888,2263892,"Applesauce, unsweetened, with added vitamin C",0.846,false
+wheat germ,76,0.789,168892,"Wheat germ, crude",0.831,false
+agave nectar,75,0.7891,167785,"Mango nectar, canned",0.659,false
+cherry pie filling,75,0.7892,168824,"Pie fillings, canned, cherry",0.829,false
+condensed milk,75,0.7894,2758990,Sweetened condensed milk,0.902,false
+peppercorns,75,0.7895,168093,"Salad dressing, peppercorn dressing, commercial, regular",0.629,false
+bok choy,74,0.7896,2685572,"Cabbage, bok choy, raw",0.607,false
+bourbon,74,0.7897,174110,"Alcoholic beverage, wine, table, white, Chardonnay",0.632,false
+chili,74,0.7899,171319,"Spices, chili powder",0.653,false
+cornflour,74,0.79,169698,Cornstarch,0.806,false
+cracker crumbs,74,0.7901,173161,Rice crackers,0.792,false
+italian style tomatoes,74,0.7903,1750354,"Tomato, roma",0.761,false
+pecorino cheese,74,0.7904,171249,"Cheese, romano",0.654,false
+pesto,74,0.7905,171582,"Sauce, pesto, CLASSICO, basil pesto, ready-to-serve",0.647,false
+pie crust,74,0.7906,167930,"Pie crust, refrigerated, regular, baked",0.764,false
+pie shell,74,0.7908,175020,"Pie, peach",0.735,false
+roasted peanuts,74,0.7909,2515376,"Peanuts, raw",0.793,false
+smoked sausage,74,0.791,174584,"Sausage, smoked link sausage, pork",0.801,false
+superfine sugar,74,0.7912,169655,"Sugars, granulated",0.606,false
+tomatoes with juice,74,0.7913,2003596,"Tomato juice, with added ingredients, from concentrate, shelf stable",0.737,false
+vegetable shortening,74,0.7914,173584,"Shortening, vegetable, household, composite",0.791,false
+wheat bread,74,0.7915,167532,"Bread, white wheat",0.869,false
+basil pesto,73,0.7917,171582,"Sauce, pesto, CLASSICO, basil pesto, ready-to-serve",0.665,false
+lump crabmeat,73,0.7918,2684446,"Crustaceans, crab, blue swimming, lump, pasteurized, refrigerated",0.628,false
+marinade,73,0.7919,168149,"Fish, mackerel, salted",0.61,false
+nonfat milk,73,0.792,170877,"Milk, dry, nonfat, regular, without added vitamin A and vitamin D",0.752,false
+rigatoni,73,0.7922,168564,"Radicchio, raw",0.521,false
+ritz crackers,73,0.7923,173258,"Nabisco, Nabisco Ritz Crackers",0.818,false
+rosemary leaves,73,0.7924,168385,"Amaranth leaves, raw",0.679,false
+sun dried tomato,73,0.7925,168567,"Tomatoes, sun-dried",0.881,false
+cherries,72,0.7927,171719,"Cherries, sweet, raw",0.761,false
+chicken pieces,72,0.7928,171116,"Chicken, ground, raw",0.668,false
+chili beans,72,0.7929,169065,"Beans, chili, barbecue, ranch style, cooked",0.72,false
+minute rice,72,0.793,173161,Rice crackers,0.682,false
+ripe avocados,72,0.7932,171706,"Avocados, raw, California",0.805,false
+unflavored gelatin,72,0.7933,169599,"Gelatins, dry powder, unsweetened",0.769,false
+crab meat,71,0.7934,173853,"Game meat, caribou, raw",0.68,false
+dried porcini mushrooms,71,0.7935,168436,"Mushrooms, shiitake, dried",0.694,false
+polenta,71,0.7937,173856,"Bologna, pork",0.596,false
+sriracha sauce,71,0.7938,171186,"Sauce, hot chile, sriracha",0.773,false
+sweet milk,71,0.7939,170884,"Milk shakes, thick vanilla",0.675,false
+tomatillos,71,0.794,168566,"Tomatillos, raw",0.837,false
+great northern beans,70,0.7941,173790,"Beans, great northern, mature seeds, cooked, boiled, with salt",0.661,false
+ground mustard,70,0.7943,170929,"Spices, mustard seed, ground",0.773,false
+plum tomato,70,0.7944,1750354,"Tomato, roma",0.72,false
+sauerkraut,70,0.7945,169279,"Sauerkraut, canned, solids and liquids",0.748,false
+thai basil,70,0.7946,172232,"Basil, fresh",0.619,false
+accent,69,0.7947,173468,"Salt, table",0.549,false
+almond flour,69,0.7949,2261420,"Flour, almond",0.901,false
+blackberries,69,0.795,173946,"Blackberries, raw",0.869,false
+chicken tenders,69,0.7951,171515,"Chicken breast tenders, breaded, uncooked",0.762,false
+jasmine rice,69,0.7952,169726,"Wild rice, raw",0.606,false
+pork shoulder,69,0.7953,167843,"Pork, fresh, shoulder, whole, separable lean and fat, raw",0.671,false
+rhubarb,69,0.7955,167758,"Rhubarb, raw",0.844,false
+ripe avocado,69,0.7956,171706,"Avocados, raw, California",0.762,false
+roasted red pepper,69,0.7957,170106,"Peppers, hot chili, red, raw",0.729,false
+summer squash,69,0.7958,170487,"Squash, summer, all varieties, raw",0.76,false
+dried red pepper flakes,68,0.7959,169396,"Peppers, ancho, dried",0.738,false
+fettuccine pasta,68,0.796,169728,"Pasta, fresh-refrigerated, plain, cooked",0.58,false
+mango chutney,68,0.7962,169910,"Mangos, raw",0.592,false
+mustard powder,68,0.7963,170461,Tomato powder,0.728,false
+parsnips,68,0.7964,170417,"Parsnips, raw",0.813,false
+portobello mushrooms,68,0.7965,2003598,"Mushroom, portabella",0.763,false
+sesame seed,68,0.7966,170151,"Seeds, sesame seeds, whole, roasted and toasted",0.706,false
+toppings,68,0.7967,169665,"Toppings, pineapple",0.774,false
+baby bok choy,67,0.7969,2685572,"Cabbage, bok choy, raw",0.59,false
+dried thyme leaves,67,0.797,170938,"Spices, thyme, dried",0.759,false
+dry basil,67,0.7971,172232,"Basil, fresh",0.735,false
+dry oregano,67,0.7972,171328,"Spices, oregano, dried",0.731,false
+granny smith apple,67,0.7973,1105664,"Apples, granny smith, with skin, raw",0.803,false
+guacamole,67,0.7974,174686,"Guava sauce, cooked",0.625,false
+instant yeast,67,0.7976,167717,Yeast extract spread,0.645,false
+kraft parmesan cheese,67,0.7977,170848,"Cheese, parmesan, hard",0.713,false
+pecan halves,67,0.7978,2346395,"Nuts, pecans, halves, raw",0.775,false
+soft butter,67,0.7979,173410,"Butter, salted",0.71,false
+tarragon leaves,67,0.798,168487,"Taro leaves, raw",0.774,false
+unsweetened chocolate,67,0.7981,167567,"Baking chocolate, unsweetened, liquid",0.838,false
+bamboo shoots,66,0.7982,169210,"Bamboo shoots, raw",0.907,false
+cognac,66,0.7984,171241,"Cheese, gouda",0.592,false
+coriander seed,66,0.7985,170922,"Spices, coriander seed",0.837,false
+graham crackers,66,0.7986,175083,"Nabisco, Nabisco Grahams Crackers",0.783,false
+ground cayenne pepper,66,0.7987,170932,"Spices, pepper, red or cayenne",0.688,false
+none eggs,66,0.7988,171287,"Egg, whole, raw, fresh",0.578,false
+pita bread,66,0.7989,174916,"Bread, pita, whole-wheat",0.788,false
+broth,65,0.799,171606,Fish broth,0.857,false
+clove,65,0.7992,171321,"Spices, cloves, ground",0.615,false
+distilled white vinegar,65,0.7993,172237,"Vinegar, distilled",0.849,false
+dough,65,0.7994,172791,Phyllo dough,0.716,false
+frozen orange juice,65,0.7995,169923,"Orange juice, frozen concentrate, unsweetened, undiluted",0.796,false
+red chilies,65,0.7996,170106,"Peppers, hot chili, red, raw",0.726,false
+vidalia onion,65,0.7997,1104962,"Onions, white, raw",0.588,false
+zesty italian dressing,65,0.7998,171019,"Salad dressing, italian dressing, commercial, regular",0.629,false
+bacon drippings,64,0.7999,169893,"Bacon bits, meatless",0.694,false
+cranberry juice,64,0.8,168117,"Cranberry juice, unsweetened",0.843,false
+english muffins,64,0.8002,174093,"English muffins, whole grain white",0.843,false
+frozen hash browns,64,0.8003,170043,"Potatoes, hash brown, frozen, plain, unprepared",0.734,false
+garlic pwdr,64,0.8004,169230,"Garlic, raw",0.615,false
+ground round,64,0.8005,2262075,"Flaxseed, ground",0.668,false
+pecorino romano,64,0.8006,171249,"Cheese, romano",0.601,false
+poppy seeds,64,0.8007,171330,"Spices, poppy seed",0.841,false
+ramen noodles,64,0.8008,171177,"Soup, ramen noodle, any flavor, dry",0.721,false
+seasoned rice vinegar,64,0.8009,172240,"Vinegar, red wine",0.706,false
+shell pasta,64,0.801,169728,"Pasta, fresh-refrigerated, plain, cooked",0.569,false
+crusty bread,63,0.8011,167532,"Bread, white wheat",0.7,false
+dried onion flakes,63,0.8013,170002,"Onions, dehydrated flakes",0.826,false
+red food coloring,63,0.8014,2747665,"Radishes, red, raw",0.698,false
+rotisserie chicken,63,0.8015,171524,"Chicken, broiler, rotisserie, BBQ, skin",0.715,false
+sweet onions,63,0.8016,170008,"Onions, sweet, raw",0.806,false
+swiss chard,63,0.8017,169991,"Chard, swiss, raw",0.763,false
+anchovy paste,62,0.8018,170160,"Nuts, almond paste",0.621,false
+beef bouillon,62,0.8019,171538,"Soup, beef broth or bouillon canned, ready-to-serve",0.691,false
+blanched almonds,62,0.802,170568,"Nuts, almonds, blanched",0.833,false
+chicken bouillon,62,0.8021,171562,"Soup, chicken broth or bouillon, dry",0.694,false
+condensed tomato soup,62,0.8022,172882,"Soup, tomato, canned, condensed",0.823,false
+dogs,62,0.8023,168560,"Pickle relish, hot dog",0.626,false
+dry onion soup mix,62,0.8024,171165,"Soup, onion, dry, mix",0.845,false
+frozen puff pastry,62,0.8025,172790,"Puff pastry, frozen, ready-to-bake",0.862,false
+italian seasoned breadcrumbs,62,0.8027,174913,"Bread, Italian",0.716,false
+queso fresco,62,0.8028,2647442,"Cheese, queso fresco, solid",0.777,false
+rice noodles,62,0.8029,168914,"Rice noodles, cooked",0.897,false
+sweet red bell peppers,62,0.803,2258590,"Peppers, bell, red, raw",0.78,false
+tilapia fillets,62,0.8031,169068,Vegetarian fillets,0.7,false
+velveeta,62,0.8032,173448,KRAFT VELVEETA Pasteurized Process Cheese Spread,0.575,false
+white sesame seeds,62,0.8033,170151,"Seeds, sesame seeds, whole, roasted and toasted",0.672,false
+ziti,62,0.8034,172442,Miso,0.586,false
+artichokes,61,0.8035,169205,"Artichokes, (globe or french), raw",0.76,false
+asian fish sauce,61,0.8036,174531,"Sauce, fish, ready-to-serve",0.688,false
+bay scallops,61,0.8037,167742,"Mollusks, scallop, (bay and sea), cooked, steamed",0.665,false
+cheddar cheese soup,61,0.8038,328637,"Cheese, cheddar",0.766,false
+chickens,61,0.8039,171116,"Chicken, ground, raw",0.751,false
+chili oil,61,0.804,172336,"Oil, canola",0.676,false
+crackers,61,0.8041,174980,"Crackers, milk",0.811,false
+croutons,61,0.8042,172751,"Croutons, plain",0.801,false
+dried dill,61,0.8043,171322,"Spices, dill weed, dried",0.777,false
+dried mint,61,0.8045,172239,"Spearmint, dried",0.715,false
+fish stock,61,0.8046,172885,"Soup, stock, fish, home-prepared",0.632,false
+green chili peppers,61,0.8047,170497,"Peppers, hot chili, green, raw",0.763,false
+kalamata olive,61,0.8048,172926,"Olive loaf, pork",0.578,false
+nutritional yeast,61,0.8049,167717,Yeast extract spread,0.619,false
+pimientos,61,0.805,174576,"Pickle and pimiento loaf, pork",0.703,false
+salmon fillet,61,0.8051,169068,Vegetarian fillets,0.703,false
+sherry wine,61,0.8052,174837,"Alcoholic beverage, wine, table, white",0.551,false
+weight cream cheese,61,0.8053,173418,"Cheese, cream",0.746,false
+bacon strips,60,0.8054,174602,Bacon and beef sticks,0.802,false
+chili garlic sauce,60,0.8055,171595,"Sauce, tomato chili sauce, bottled, with salt",0.647,false
+coconut flour,60,0.8056,2515382,"Flour, coconut",0.91,false
+dried onion,60,0.8057,170000,"Onions, raw",0.751,false
+fat free cream cheese,60,0.8058,172207,"Cheese, cream, fat free",0.87,false
+frozen bread dough,60,0.8059,167939,"Garlic bread, frozen",0.79,false
+frozen lemonade,60,0.806,173216,"Lemonade, frozen concentrate, white",0.787,false
+green chili,60,0.8061,170497,"Peppers, hot chili, green, raw",0.709,false
+italian tomatoes,60,0.8062,1750354,"Tomato, roma",0.771,false
+pearl barley,60,0.8063,170284,"Barley, pearled, raw",0.706,false
+worcestershire,60,0.8064,171610,"Sauce, worcestershire",0.698,false
+black mustard seeds,59,0.8065,170929,"Spices, mustard seed, ground",0.696,false
+crust,59,0.8066,167930,"Pie crust, refrigerated, regular, baked",0.597,false
+galangal,59,0.8067,169230,"Garlic, raw",0.484,false
+pumpkin seeds,59,0.8068,2515380,"Seeds, pumpkin seeds (pepitas), raw",0.752,false
+simple syrup,59,0.8069,167953,Fruit syrup,0.729,false
+sun dried tomatoes in oil,59,0.807,169384,"Tomatoes, sun-dried, packed in oil, drained",0.859,false
+unbaked pie shell,59,0.8071,167932,"Pie crust, refrigerated, regular, unbaked",0.738,false
+white chocolate,59,0.8072,167571,"Candies, white chocolate",0.851,false
+bulk pork sausage,58,0.8073,174577,"Polish sausage, pork",0.719,false
+cilantro leaf,58,0.8074,169997,"Coriander (cilantro) leaves, raw",0.729,false
+fryer,58,0.8075,171468,"Chicken, broilers or fryers, separable fat, raw",0.68,false
+icing sugar,58,0.8076,168833,"Sugars, brown",0.693,false
+low fat sour cream,58,0.8077,169079,"Cheese, cream, low fat",0.743,false
+med onion,58,0.8078,170000,"Onions, raw",0.675,false
+mixed vegetables,58,0.8079,170471,"Vegetables, mixed, frozen, unprepared",0.805,false
+purple onion,58,0.808,170000,"Onions, raw",0.71,false
+semisweet chocolate chips,58,0.8081,167976,"Candies, semisweet chocolate",0.831,false
+turkey breast,58,0.8082,171501,"Turkey breast, pre-basted, meat and skin, cooked, roasted",0.726,false
+wheat pastry flour,58,0.8083,168936,"Wheat flour, white, all-purpose, enriched, unbleached",0.658,false
+wide egg noodles,58,0.8084,169732,"Noodles, egg, enriched, cooked",0.706,false
+almond milk,57,0.8085,2257045,"Almond milk, unsweetened, plain, refrigerated",0.744,false
+chow mein noodles,57,0.8086,168905,"Noodles, chinese, chow mein",0.897,false
+lime wedge,57,0.8087,168155,"Limes, raw",0.649,false
+meat,57,0.8088,172602,"Game meat, deer, ground, raw",0.696,false
+med,57,0.8089,168191,"Dates, medjool",0.639,false
+philadelphia cream cheese,57,0.809,173418,"Cheese, cream",0.721,false
+round steak,57,0.8091,169532,"Beef, round, top round, steak, separable lean and fat, trimmed to 1/8"" fat, choice, raw",0.656,false
+tomato ketchup,57,0.8092,747693,"Ketchup, restaurant",0.708,false
+lamb,56,0.8093,174370,"Lamb, ground, raw",0.774,false
+lemon extract,56,0.8094,173471,Vanilla extract,0.695,false
+mixed salad greens,56,0.8095,169057,"Salad dressing, green goddess, regular",0.641,false
+old bay seasoning,56,0.8096,171331,"Spices, poultry seasoning",0.553,false
+roma tomato,56,0.8097,1750354,"Tomato, roma",0.906,false
+self raising flour,56,0.8098,168895,"Wheat flour, white, all-purpose, self-rising, enriched",0.704,false
+sushi rice,56,0.8099,173161,Rice crackers,0.685,false
+wild rice,56,0.81,169726,"Wild rice, raw",0.895,false
+baking pwdr,55,0.8101,170673,"Sweeteners, for baking, contains sugar and sucralose",0.577,false
+broccoli flowerets,55,0.8102,169330,"Broccoli, flower clusters, raw",0.733,false
+caraway seeds,55,0.8103,170918,"Spices, caraway seed",0.85,false
+dry roasted peanuts,55,0.8104,168599,"Nuts, mixed nuts, dry roasted, with peanuts, with salt added",0.758,false
+dry vermouth,55,0.8105,2644283,"Lentils, dry",0.627,false
+frozen hash brown potatoes,55,0.8106,170043,"Potatoes, hash brown, frozen, plain, unprepared",0.823,false
+italian sausages,55,0.8107,171631,"Sausage, Italian, pork, mild, raw",0.744,false
+mild cheddar cheese,55,0.8108,328637,"Cheese, cheddar",0.763,false
+orzo,55,0.8109,172452,Okara,0.579,false
+canned pumpkin,54,0.8109,170527,"Pumpkin, canned, with salt",0.845,false
+coarse kosher salt,54,0.811,173468,"Salt, table",0.553,false
+currants,54,0.8111,173964,"Currants, red and white, raw",0.794,false
+eagle brand milk,54,0.8112,171280,"Milk, indian buffalo, fluid",0.585,false
+edamame,54,0.8113,168411,"Edamame, frozen, prepared",0.78,false
+egg roll wrappers,54,0.8114,172802,Wonton wrappers (includes egg roll wrappers),0.771,false
+ground veal,54,0.8115,175290,"Veal, ground, raw",0.771,false
+orange bell pepper,54,0.8116,2258591,"Peppers, bell, orange, raw",0.783,false
+chili pepper,53,0.8117,170106,"Peppers, hot chili, red, raw",0.691,false
+chocolate syrup,53,0.8118,174117,"Beverages, chocolate syrup",0.82,false
+gorgonzola,53,0.8119,169387,"Arugula, raw",0.574,false
+hamburg,53,0.812,173865,"Ham, minced",0.57,false
+italian cheese blend,53,0.8121,171288,"Cheese, Mexican blend",0.785,false
+jack cheese,53,0.8121,2647438,"Cheese, monterey jack, solid",0.629,false
+lean ground turkey,53,0.8122,174493,"Turkey, ground, 85% lean, 15% fat, raw",0.759,false
+meatballs,53,0.8123,169067,"Meatballs, meatless",0.858,false
+mushroom stems and pieces,53,0.8124,169251,"Mushrooms, white, raw",0.732,false
+onion flakes,53,0.8125,170002,"Onions, dehydrated flakes",0.845,false
+prawns,53,0.8126,170465,"Turnips, raw",0.639,false
+reduced fat cheddar cheese,53,0.8127,172215,"Cheese, provolone, reduced fat",0.773,false
+self rising cornmeal,53,0.8128,168925,"Cornmeal, white, self-rising, degermed, enriched",0.784,false
+tarragon vinegar,53,0.8129,172241,"Vinegar, balsamic",0.678,false
+unbleached flour,53,0.813,789951,"Flour, wheat, all-purpose, enriched, unbleached",0.74,false
+cheez whiz,52,0.8131,172209,KRAFT CHEEZ WHIZ Pasteurized Process Cheese Sauce,0.626,false
+chinese cabbage,52,0.8131,169979,"Cabbage, chinese (pe-tsai), raw",0.745,false
+chinese five spice powder,52,0.8132,171319,"Spices, chili powder",0.638,false
+fat free sour cream,52,0.8133,173444,"Sour cream, fat free",0.931,false
+gorgonzola cheese,52,0.8134,171241,"Cheese, gouda",0.703,false
+grain mustard,52,0.8135,170929,"Spices, mustard seed, ground",0.659,false
+manchego cheese,52,0.8136,170844,"Cheese, monterey",0.717,false
+mexican blend cheese,52,0.8137,171288,"Cheese, Mexican blend",0.919,false
+pepperoni slices,52,0.8138,174575,"Pepperoni, beef and pork, sliced",0.807,false
+red chile,52,0.8139,171186,"Sauce, hot chile, sriracha",0.576,false
+semolina flour,52,0.814,2003589,"Flour, semolina, fine",0.806,false
+sourdough bread,52,0.814,172675,"Bread, french or vienna (includes sourdough)",0.709,false
+sweet corn,52,0.8141,168538,"Corn, sweet, white, raw",0.699,false
+walnut halves,52,0.8142,2346394,"Nuts, walnuts, English, halves, raw",0.804,false
+anchovies,51,0.8143,174182,"Fish, anchovy, european, raw",0.671,false
+champagne,51,0.8144,174837,"Alcoholic beverage, wine, table, white",0.577,false
+herbes de provence,51,0.8145,170934,"Spices, saffron",0.558,false
+hummus,51,0.8146,172454,"Hummus, home prepared",0.834,false
+jicama,51,0.8147,170073,"Yambean (jicama), raw",0.675,false
+radicchio,51,0.8147,168564,"Radicchio, raw",0.837,false
+spaghetti sauce mix,51,0.8148,171584,"Sauce, cheese sauce mix, dry",0.679,false
+spring onion,51,0.8149,170005,"Onions, spring or scallions (includes tops and bulb), raw",0.677,false
+strawberry,51,0.815,167762,"Strawberries, raw",0.781,false
+triple sec,51,0.8151,169718,Triticale,0.559,false
+vermicelli,51,0.8152,169884,"Vermicelli, made from soy",0.766,false
+andouille sausage,50,0.8153,171618,Blood sausage,0.649,false
+chicken cutlets,50,0.8154,171116,"Chicken, ground, raw",0.634,false
+chuck roast,50,0.8154,2646174,"Beef, chuck, roast, boneless, choice, raw",0.664,false
+dried apricot,50,0.8155,173941,"Apricots, dried, sulfured, uncooked",0.78,false
+gelatin,50,0.8156,168775,"Gelatin desserts, dry mix",0.691,false
+green tomatoes,50,0.8157,170456,"Tomatoes, green, raw",0.827,false
+grnd beef,50,0.8158,168608,"Beef, grass-fed, ground, raw",0.617,false
+instant rice,50,0.8159,169710,"Rice, white, long-grain, precooked or instant, enriched, prepared",0.606,false
+low fat ricotta cheese,50,0.816,168141,"Cheese, swiss, low fat",0.728,false
+mixed herbs,50,0.816,174803,"Snack, Mixed Berry Bar",0.644,false
+pitted green olives,50,0.8161,332791,"Olives, green, Manzanilla, stuffed with pimiento",0.704,false
+pork loin,50,0.8162,168376,"Pork loin, fresh, backribs, bone-in, raw, lean only",0.706,false
+apricots,49,0.8163,171697,"Apricots, raw",0.88,false
+black eyed peas,49,0.8164,170010,"Peas, edible-podded, raw",0.609,false
+caraway seed,49,0.8165,170918,"Spices, caraway seed",0.837,false
+dried crushed red pepper,49,0.8166,169396,"Peppers, ancho, dried",0.741,false
+dried dill weed,49,0.8166,171322,"Spices, dill weed, dried",0.832,false
+fine dry bread crumbs,49,0.8167,174928,"Bread, crumbs, dry, grated, plain",0.706,false
+garlic paste,49,0.8168,169230,"Garlic, raw",0.678,false
+ground sirloin,49,0.8169,2514745,"Pork, ground, raw",0.667,false
+lasagna,49,0.817,172013,"Bologna, beef and pork",0.677,false
+leg of lamb,49,0.8171,174372,"Lamb, leg, whole (shank and sirloin), separable lean and fat, trimmed to 1/8"" fat, choice, raw",0.677,false
+manicotti,49,0.8171,169910,"Mangos, raw",0.49,false
+panko,49,0.8172,167754,"Pummelo, raw",0.512,false
+semisweet chocolate,49,0.8173,167976,"Candies, semisweet chocolate",0.895,false
+tart apples,49,0.8174,171689,"Apples, raw, without skin",0.677,false
+white balsamic vinegar,49,0.8175,172241,"Vinegar, balsamic",0.827,false
+white miso,49,0.8176,172442,Miso,0.716,false
+beef stew meat,48,0.8177,174036,"Beef, ground, 80% lean meat / 20% fat, raw",0.654,false
+chorizo,48,0.8177,173859,"Sausage, pork, chorizo, link or ground, raw",0.594,false
+coffee,48,0.8178,174126,"Beverages, coffee, instant, regular, half the caffeine",0.682,false
+cornbread,48,0.8179,169698,Cornstarch,0.823,false
+crunchy peanut butter,48,0.818,2262072,"Peanut butter, creamy",0.793,false
+french fried onions,48,0.8181,1104962,"Onions, white, raw",0.646,false
+grand marnier,48,0.8182,168819,"Marmalade, orange",0.541,false
+lemon pepper seasoning,48,0.8182,171331,"Spices, poultry seasoning",0.685,false
+low salt chicken broth,48,0.8183,171609,"Soup, chicken broth, low sodium, canned",0.737,false
+oregano dried,48,0.8184,171328,"Spices, oregano, dried",0.812,false
+reduced fat cream cheese,48,0.8185,172215,"Cheese, provolone, reduced fat",0.772,false
+sharp cheddar,48,0.8186,170899,"Cheese, cheddar, sharp, sliced",0.798,false
+xanthan gum,48,0.8186,168771,Chewing gum,0.725,false
+beans,47,0.8187,175202,"Beans, white, mature seeds, raw",0.708,false
+black sesame seeds,47,0.8188,170560,"Seeds, sesame flour, low-fat",0.721,false
+champagne vinegar,47,0.8189,172240,"Vinegar, red wine",0.728,false
+chunky salsa,47,0.819,174524,"Sauce, salsa, ready-to-serve",0.633,false
+ground almonds,47,0.8191,2261420,"Flour, almond",0.75,false
+littleneck clams,47,0.8191,174214,"Mollusks, clam, mixed species, raw",0.605,false
+none lemon,47,0.8192,167746,"Lemons, raw, without peel",0.705,false
+pita breads,47,0.8193,174916,"Bread, pita, whole-wheat",0.824,false
+pitted dates,47,0.8194,168191,"Dates, medjool",0.571,false
+red lentils,47,0.8195,174284,"Lentils, pink or red, raw",0.762,false
+red pepper sauce,47,0.8195,171604,"Sauce, peppers, hot, chili, mature red, canned",0.693,false
+salt pork,47,0.8196,168287,"Pork, cured, salt pork, raw",0.752,false
+soya sauce,47,0.8197,174523,"Sauce, barbecue",0.687,false
+squid,47,0.8198,174223,"Mollusks, squid, mixed species, raw",0.702,false
+thai fish sauce,47,0.8199,174531,"Sauce, fish, ready-to-serve",0.686,false
+very water,47,0.8199,169301,"Water convolvulus,raw",0.621,false
+beef chuck roast,46,0.82,2646174,"Beef, chuck, roast, boneless, choice, raw",0.731,false
+chicken bouillon cube,46,0.8201,171563,"Soup, chicken broth cubes, dry",0.596,false
+chicken legs,46,0.8202,168148,"Frog legs, raw",0.716,false
+corn starch,46,0.8203,169698,Cornstarch,0.956,false
+doritos,46,0.8203,169910,"Mangos, raw",0.549,false
+golden raisin,46,0.8204,168164,"Raisins, golden, seedless",0.714,false
+gruyere,46,0.8205,171242,"Cheese, gruyere",0.814,false
+nonfat sour cream,46,0.8206,173444,"Sour cream, fat free",0.847,false
+oil sun dried tomatoes,46,0.8207,169384,"Tomatoes, sun-dried, packed in oil, drained",0.848,false
+oysters,46,0.8207,174529,"Sauce, oyster, ready-to-serve",0.737,false
+portabella mushrooms,46,0.8208,2003598,"Mushroom, portabella",0.886,false
+red capsicum,46,0.8209,169977,"Cabbage, red, raw",0.66,false
+smoked ham,46,0.821,174611,"Ham, honey, smoked, cooked",0.807,false
+thai red curry paste,46,0.8211,171183,"SMART SOUP, Thai Coconut Curry",0.565,false
+traditional pasta sauce,46,0.8211,171192,"Sauce, pasta, spaghetti/marinara, ready-to-serve",0.635,false
+unsweetened cocoa,46,0.8212,169593,"Cocoa, dry powder, unsweetened",0.845,false
+watermelon,46,0.8213,167765,"Watermelon, raw",0.868,false
+asian sesame oil,45,0.8214,171016,"Oil, sesame, salad or cooking",0.667,false
+cheese tortellini,45,0.8214,170850,"Cheese, provolone",0.683,false
+chicken drumsticks,45,0.8215,2727566,"Chicken, drumstick, meat and skin, raw",0.776,false
+curry,45,0.8216,170924,"Spices, curry powder",0.717,false
+daikon radish,45,0.8217,169276,"Radishes, raw",0.613,false
+frozen corn kernels,45,0.8218,169217,"Corn, yellow, whole kernel, frozen, microwaved",0.724,false
+mini marshmallows,45,0.8218,169664,"Toppings, marshmallow cream",0.708,false
+none green onions,45,0.8219,170006,"Onions, young green, tops only",0.737,false
+pizza cheese,45,0.822,173420,"Cheese, feta",0.738,false
+ranch dressing mix,45,0.8221,2758988,"Dressing, Ranch",0.808,false
+red chili,45,0.8221,170106,"Peppers, hot chili, red, raw",0.722,false
+saltine crackers,45,0.8222,172746,"Crackers, saltines (includes oyster, soda, soup)",0.724,false
+coconut cream,44,0.8223,170580,"Nuts, coconut cream, raw (liquid expressed from grated meat)",0.653,false
+colby cheese,44,0.8224,173416,"Cheese, colby",0.875,false
+dashi stock,44,0.8224,172883,"Soup, stock, beef, home-prepared",0.449,false
+dried cherries,44,0.8225,171719,"Cherries, sweet, raw",0.717,false
+dried shiitake mushrooms,44,0.8226,168436,"Mushrooms, shiitake, dried",0.904,false
+fish,44,0.8227,171952,"Fish, carp, raw",0.762,false
+five spice powder,44,0.8228,171327,"Spices, onion powder",0.667,false
+frozen orange juice concentrate,44,0.8228,169923,"Orange juice, frozen concentrate, unsweetened, undiluted",0.828,false
+gin,44,0.8229,173664,"Alcoholic beverage, distilled, all (gin, rum, vodka, whiskey) 100 proof",0.507,false
+instant vanilla pudding,44,0.823,168784,"Puddings, vanilla, dry mix, instant",0.79,false
+low sodium vegetable broth,44,0.8231,167708,"Tomato and vegetable juice, low sodium",0.751,false
+macadamia nuts,44,0.8231,170178,"Nuts, macadamia nuts, raw",0.848,false
+mung bean sprouts,44,0.8232,169957,"Mung beans, mature seeds, sprouted, raw",0.769,false
+no boil lasagna noodles,44,0.8233,168914,"Rice noodles, cooked",0.628,false
+olive,44,0.8234,172926,"Olive loaf, pork",0.692,false
+pineapple tidbits,44,0.8234,2346398,"Pineapple, raw",0.669,false
+pomegranate seeds,44,0.8235,169134,"Pomegranates, raw",0.756,false
+quick oats,44,0.8236,2779253,"Oats, puffed",0.702,false
+splenda granular,44,0.8237,170257,"Sweeteners, tabletop, sucralose, SPLENDA packets",0.547,false
+turnip,44,0.8237,170465,"Turnips, raw",0.751,false
+unsweetened pineapple juice,44,0.8238,169948,"Pineapple juice, frozen concentrate, unsweetened, undiluted",0.85,false
+asparagus spears,43,0.8239,168389,"Asparagus, raw",0.713,false
+chilies,43,0.824,170053,"Tomatoes, red, ripe, canned, with green chilies",0.578,false
+cranberry sauce,43,0.824,167803,"Cranberry sauce, whole, canned, OCEAN SPRAY",0.745,false
+cut green beans,43,0.8241,169961,"Beans, snap, green, raw",0.684,false
+dijon style mustard,43,0.8242,172234,"Mustard, prepared, yellow",0.644,false
+fruit cocktail,43,0.8243,168178,"Fruit cocktail, canned, heavy syrup, drained",0.757,false
+garnishes,43,0.8243,169230,"Garlic, raw",0.619,false
+ginger paste,43,0.8244,170926,"Spices, ginger, ground",0.661,false
+land o lakes butter,43,0.8245,173410,"Butter, salted",0.665,false
+lasagna noodle,43,0.8246,168914,"Rice noodles, cooked",0.7,false
+lemon grass,43,0.8246,168573,"Lemon grass (citronella), raw",0.773,false
+lima beans,43,0.8247,168396,"Lima beans, immature seeds, raw",0.789,false
+low fat cheddar cheese,43,0.8248,173439,"Cheese, low fat, cheddar or colby",0.757,false
+mace,43,0.8249,170927,"Spices, mace, ground",0.65,false
+manicotti shells,43,0.8249,172800,"Taco shells, baked",0.612,false
+ragu spaghetti sauce,43,0.825,171192,"Sauce, pasta, spaghetti/marinara, ready-to-serve",0.624,false
+red beans,43,0.8251,173744,"Beans, kidney, red, mature seeds, raw",0.697,false
+ripe banana,43,0.8251,790991,"Bananas, ripe and slightly ripe, raw",0.763,false
+risotto rice,43,0.8252,173161,Rice crackers,0.689,false
+salted peanuts,43,0.8253,2515376,"Peanuts, raw",0.769,false
+shiso leaves,43,0.8254,168487,"Taro leaves, raw",0.664,false
+sirloin steak,43,0.8254,2727574,"Beef, top sirloin steak, raw",0.801,false
+soymilk,43,0.8255,172446,"Soymilk, original and vanilla, unfortified",0.713,false
+special equipment,43,0.8256,172734,"Cookies, oatmeal, commercially prepared, special dietary",0.535,false
+steak,43,0.8257,171825,"Sauce, steak, tomato based",0.742,false
+sugar substitute,43,0.8257,170675,"Sweeteners, sugar substitute, granulated, brown",0.713,false
+turkey bacon,43,0.8258,174592,"Bacon, turkey, unprepared",0.809,false
+wheat pasta,43,0.8259,172024,"Pasta, whole grain, 51% whole wheat, remaining enriched semolina, cooked (Includes foods for USDA's Food Distribution Program)",0.66,false
+wheat spaghetti,43,0.826,168912,"Spaghetti, spinach, cooked",0.661,false
+wine,43,0.826,174837,"Alcoholic beverage, wine, table, white",0.732,false
+acorn squash,42,0.8261,168472,"Squash, winter, acorn, raw",0.76,false
+canned black beans,42,0.8262,175188,"Beans, black turtle, mature seeds, canned",0.747,false
+coleslaw mix,42,0.8263,169056,"Salad dressing, coleslaw",0.735,false
+deli ham,42,0.8263,173865,"Ham, minced",0.643,false
+double cream,42,0.8264,2346386,"Cream, heavy",0.704,false
+fat free yogurt,42,0.8265,170886,"Yogurt, plain, low fat",0.794,false
+fenugreek seeds,42,0.8265,171324,"Spices, fenugreek seed",0.846,false
+fish fillets,42,0.8266,169068,Vegetarian fillets,0.8,false
+gouda cheese,42,0.8267,171241,"Cheese, gouda",0.87,false
+ground thyme,42,0.8268,173470,"Thyme, fresh",0.711,false
+mangoes,42,0.8268,169910,"Mangos, raw",0.772,false
+mascarpone,42,0.8269,168819,"Marmalade, orange",0.62,false
+meatless spaghetti sauce,42,0.827,171192,"Sauce, pasta, spaghetti/marinara, ready-to-serve",0.588,false
+navy beans,42,0.827,173745,"Beans, navy, mature seeds, raw",0.707,false
+neufchatel cheese,42,0.8271,171246,"Cheese, neufchatel",0.916,false
+rice krispies,42,0.8272,169687,"Snacks, KELLOGG, KELLOGG'S RICE KRISPIES TREATS Squares",0.668,false
+saffron thread,42,0.8273,170934,"Spices, saffron",0.694,false
+sweetened coconut,42,0.8273,170171,"Nuts, coconut cream, canned, sweetened",0.784,false
+brie cheese,41,0.8274,172177,"Cheese, brie",0.881,false
+broccoli floret,41,0.8275,169330,"Broccoli, flower clusters, raw",0.663,false
+chickpeas garbanzo beans,41,0.8276,173756,"Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",0.759,false
+english peas,41,0.8276,170010,"Peas, edible-podded, raw",0.612,false
+fire roasted tomatoes,41,0.8277,170050,"Tomatoes, red, ripe, cooked",0.727,false
+jiffy cornbread mix,41,0.8278,172330,"Shortening cake mix, soybean (hydrogenated) and cottonseed (hydrogenated)",0.525,false
+lemon wedge,41,0.8278,167749,"Lemon peel, raw",0.618,false
+olive oil flavored cooking spray,41,0.8279,171430,"Oil, PAM cooking spray, original",0.73,false
+original barbecue sauce,41,0.828,171828,"Sauce, barbecue, BULL'S-EYE, original",0.806,false
+poblano chiles,41,0.828,2747662,"Peppers, poblano, seeded, raw",0.57,false
+red chili peppers,41,0.8281,170106,"Peppers, hot chili, red, raw",0.783,false
+savoy cabbage,41,0.8282,170388,"Cabbage, savoy, raw",0.795,false
+serrano pepper,41,0.8283,169395,"Peppers, serrano, raw",0.785,false
+smooth peanut butter,41,0.8283,324860,"Peanut butter, smooth style, with salt",0.827,false
+sweet pickle relish,41,0.8284,168561,"Pickle relish, sweet",0.884,false
+yellow summer squash,41,0.8285,2685569,"Squash, summer, yellow, includes skin, raw",0.773,false
+barley,40,0.8285,170283,"Barley, hulled",0.824,false
+bisquick baking mix,40,0.8286,174811,"Beverages, Whiskey sour mix, bottled",0.51,false
+breadcrumb,40,0.8287,171714,"Breadfruit, raw",0.754,false
+butter beans,40,0.8287,175202,"Beans, white, mature seeds, raw",0.643,false
+cake,40,0.8288,172699,"Cake, coffeecake, cheese",0.722,false
+corned beef,40,0.8289,170199,"Beef, cured, corned beef, brisket, raw",0.72,false
+cotija cheese,40,0.829,2647443,"Cheese, cotija, solid",0.797,false
+dairy sour cream,40,0.829,2346387,"Cream, sour, full fat",0.701,false
+dill pickles,40,0.8291,168558,"Pickles, cucumber, dill or kosher dill",0.741,false
+escarole,40,0.8292,168413,"Escarole, cooked, boiled, drained, no salt added",0.626,false
+essence,40,0.8292,173419,"Cheese, edam",0.567,false
+fat,40,0.8293,173564,"Fat, chicken",0.769,false
+glaze,40,0.8294,169668,"Frostings, glaze, prepared-from-recipe",0.642,false
+jalapeno chile,40,0.8294,168576,"Peppers, jalapeno, raw",0.637,false
+milk ricotta cheese,40,0.8295,170851,"Cheese, ricotta, whole milk",0.83,false
+old fashioned oats,40,0.8296,2346396,"Oats, whole grain, rolled, old fashioned",0.833,false
+raw rice,40,0.8296,169726,"Wild rice, raw",0.845,false
+ripe tomato,40,0.8297,170050,"Tomatoes, red, ripe, cooked",0.78,false
+russet potato,40,0.8298,2346401,"Potatoes, russet, without skin, raw",0.744,false
+serrano chiles,40,0.8298,169395,"Peppers, serrano, raw",0.61,false
+shaoxing wine,40,0.8299,174837,"Alcoholic beverage, wine, table, white",0.569,false
+short grain rice,40,0.83,169726,"Wild rice, raw",0.691,false
+sour milk,40,0.8301,170884,"Milk shakes, thick vanilla",0.644,false
+sundried tomatoes,40,0.8301,168567,"Tomatoes, sun-dried",0.79,false
+vanilla flavoring,40,0.8302,173471,Vanilla extract,0.773,false
+beef roast,39,0.8303,174597,Roast beef spread,0.839,false
+boston lettuce,39,0.8303,168429,"Lettuce, butterhead (includes boston and bibb types), raw",0.631,false
+butterscotch chips,39,0.8304,173143,"Tortilla chips, yellow, plain, salted",0.578,false
+cashew nuts,39,0.8305,170162,"Nuts, cashew nuts, raw",0.835,false
+chili paste,39,0.8305,170160,"Nuts, almond paste",0.625,false
+clarified butter,39,0.8306,171314,"Butter, Clarified butter (ghee)",0.779,false
+green chili pepper,39,0.8307,170497,"Peppers, hot chili, green, raw",0.742,false
+green curry paste,39,0.8307,170160,"Nuts, almond paste",0.538,false
+harissa,39,0.8308,169719,"Wheat, hard white",0.539,false
+milk chocolate chips,39,0.8309,167545,"Snacks, granola bars, soft, coated, milk chocolate coating, chocolate chip",0.653,false
+puff pastry,39,0.8309,172790,"Puff pastry, frozen, ready-to-bake",0.819,false
+safflower oil,39,0.831,171026,"Oil, safflower, salad or cooking, linoleic, (over 70%)",0.703,false
+semi sweet chocolate,39,0.8311,173770,"SILK Chocolate, soymilk",0.7,false
+sweet butter,39,0.8311,173410,"Butter, salted",0.752,false
+sweet red peppers,39,0.8312,170108,"Peppers, sweet, red, raw",0.779,false
+sweetened flaked coconut,39,0.8313,170577,"Nuts, coconut meat, dried (desiccated), sweetened, flaked, packaged",0.721,false
+syrup,39,0.8313,167743,"Syrup, Cane",0.788,false
+turbinado sugar,39,0.8314,170674,"Sugar, turbinado",0.914,false
+turnips,39,0.8315,170465,"Turnips, raw",0.79,false
+wasabi paste,39,0.8315,171831,Wasabi,0.835,false
+white cake mix,39,0.8316,172708,"Cake, pudding-type, white, enriched, dry mix",0.747,false
+yellow mustard seeds,39,0.8317,170929,"Spices, mustard seed, ground",0.692,false
+baby corn,38,0.8317,168920,"Corn grain, white",0.658,false
+bacon fat,38,0.8318,172345,"Animal fat, bacon grease",0.776,false
+berries,38,0.8319,173032,"Goji berries, dried",0.657,false
+bulk sausage,38,0.8319,171618,Blood sausage,0.733,false
+dried breadcrumbs,38,0.832,170553,"Seeds, breadnut tree seeds, dried",0.77,false
+dried currants,38,0.8321,171724,"Currants, zante, dried",0.826,false
+figs,38,0.8321,173021,"Figs, raw",0.765,false
+frozen artichoke hearts,38,0.8322,168387,"Artichokes, (globe or french), frozen, unprepared",0.677,false
+frozen shelled edamame,38,0.8323,168411,"Edamame, frozen, prepared",0.836,false
+ginger powder,38,0.8323,170461,Tomato powder,0.689,false
+grapes,38,0.8324,173040,"Grapes, muscadine, raw",0.722,false
+ice cube,38,0.8325,172226,Ice cream sandwich,0.667,false
+juice,38,0.8325,167747,"Lemon juice, raw",0.708,false
+low moisture part skim mozzarella cheese,38,0.8326,171244,"Cheese, mozzarella, low moisture, part-skim",0.901,false
+pepper flakes,38,0.8327,170933,"Spices, pepper, white",0.712,false
+pork belly,38,0.8327,167812,"Pork, fresh, belly, raw",0.746,false
+powdered milk,38,0.8328,170866,"Dessert topping, powdered, 1.5 ounce prepared with 1/2 cup milk",0.685,false
+ranch style beans,38,0.8328,169065,"Beans, chili, barbecue, ranch style, cooked",0.784,false
+soft goat cheese,38,0.8329,173435,"Cheese, goat, soft type",0.822,false
+sweet pepper,38,0.833,170108,"Peppers, sweet, red, raw",0.71,false
+thyme leave,38,0.833,168487,"Taro leaves, raw",0.63,false
+wheat tortillas,38,0.8331,174081,"Tortillas, ready-to-bake or -fry, whole wheat",0.725,false
+white potatoes,38,0.8332,170028,"Potatoes, white, flesh and skin, raw",0.753,false
+beef tenderloin,37,0.8332,2727573,"Beef, tenderloin steak, raw",0.812,false
+celery leaves,37,0.8333,169303,"Sweet potato leaves, raw",0.714,false
+chicken bouillon granules,37,0.8334,2514746,"Chicken, ground, with additives, raw",0.57,false
+chili peppers,37,0.8334,170106,"Peppers, hot chili, red, raw",0.72,false
+chunky peanut butter,37,0.8335,172460,"Peanut butter, chunky, vitamin and mineral fortified",0.778,false
+cornflakes,37,0.8336,169698,Cornstarch,0.702,false
+croissants,37,0.8336,174989,"Croissants, cheese",0.878,false
+doz,37,0.8337,170076,"Dock, raw",0.587,false
+egg roll wraps,37,0.8338,175027,"Rolls, dinner, egg",0.772,false
+fat free chicken broth,37,0.8338,171606,Fish broth,0.722,false
+fat free cottage cheese,37,0.8339,172207,"Cheese, cream, fat free",0.799,false
+flour tortilla,37,0.8339,2758996,"Tortilla, wheat flour, shelf stable",0.731,false
+french style green beans,37,0.834,173738,"Beans, french, mature seeds, raw",0.682,false
+gnocchi,37,0.8341,169331,"Broccoli, stalks, raw",0.556,false
+idaho potatoes,37,0.8341,168446,Potato flour,0.631,false
+kiwi,37,0.8342,2710831,"Kiwifruit (kiwi), green, peeled, raw",0.646,false
+low fat buttermilk,37,0.8343,2259792,"Buttermilk, low fat",0.898,false
+pepper jack cheese,37,0.8343,2647438,"Cheese, monterey jack, solid",0.688,false
+pickled ginger,37,0.8344,169765,"Ginger root, pickled, canned, with artificial sweetener",0.751,false
+raw sugar,37,0.8345,168833,"Sugars, brown",0.712,false
+ro tel,37,0.8345,169308,"Taro, raw",0.592,false
+romaine lettuce leaves,37,0.8346,169247,"Lettuce, cos or romaine, raw",0.731,false
+sambal oelek,37,0.8346,168872,"Oat bran, raw",0.505,false
+silken tofu,37,0.8347,173786,"Vitasoy USA Azumaya, Silken Tofu",0.71,false
+steak sauce,37,0.8348,171825,"Sauce, steak, tomato based",0.809,false
+tamarind paste,37,0.8348,167763,"Tamarinds, raw",0.717,false
+thick chunky salsa,37,0.8349,174524,"Sauce, salsa, ready-to-serve",0.621,false
+wooden skewers,37,0.835,169210,"Bamboo shoots, raw",0.603,false
+almond butter,36,0.835,2262074,"Almond butter, creamy",0.854,false
+beef bouillon cube,36,0.8351,172012,"Bologna, beef",0.616,false
+bulgur,36,0.8351,170287,"Bulgur, cooked",0.842,false
+chickpea flour,36,0.8352,2779267,"Chickpea flour, pre-gelatinized",0.838,false
+chili pwdr,36,0.8353,170431,Poi,0.568,false
+crystallized ginger,36,0.8353,169231,"Ginger root, raw",0.627,false
+frozen broccoli florets,36,0.8354,169968,"Broccoli, frozen, chopped, unprepared",0.726,false
+frozen whipped topping,36,0.8355,167687,"Whipped topping, frozen, low fat",0.871,false
+japanese leek,36,0.8355,169246,"Leeks, (bulb and lower leaf-portion), raw",0.552,false
+lipton onion soup mix,36,0.8356,171165,"Soup, onion, dry, mix",0.696,false
+mild italian sausage,36,0.8356,171631,"Sausage, Italian, pork, mild, raw",0.765,false
+none red onion,36,0.8357,790577,"Onions, red, raw",0.701,false
+none spring onions,36,0.8358,170005,"Onions, spring or scallions (includes tops and bulb), raw",0.568,false
+pillsbury crescent rolls,36,0.8358,167513,"Pillsbury, Cinnamon Rolls with Icing, refrigerated dough",0.747,false
+poblano peppers,36,0.8359,2747662,"Peppers, poblano, seeded, raw",0.753,false
+prepared pizza crust,36,0.836,175026,"Pie crust, standard-type, prepared from recipe, baked",0.675,false
+reduced fat milk,36,0.836,171267,"Milk, reduced fat, fluid, 2% milkfat, with added vitamin A and vitamin D",0.701,false
+shell macaroni,36,0.8361,168904,"Macaroni, vegetable, enriched, cooked",0.644,false
+sugar cookie dough,36,0.8361,174972,"Cookies, sugar, refrigerated dough",0.781,false
+sun dried tomato in oil,36,0.8362,169384,"Tomatoes, sun-dried, packed in oil, drained",0.847,false
+tapioca flour,36,0.8363,168446,Potato flour,0.732,false
+tuna steaks,36,0.8363,171825,"Sauce, steak, tomato based",0.66,false
+v juice,36,0.8364,174169,"Beverages, V8 V-FUSION Juices, Tropical",0.696,false
+vine ripened tomatoes,36,0.8365,170050,"Tomatoes, red, ripe, cooked",0.719,false
+white chocolate chips,36,0.8365,167558,"Snacks, tortilla chips, plain, white corn, salted",0.642,false
+yellow peppers,36,0.8366,2258589,"Peppers, bell, yellow, raw",0.781,false
+baked beans,35,0.8366,173731,"Beans, baked, home prepared",0.837,false
+chia seeds,35,0.8367,2710819,"Chia seeds, dry, raw",0.778,false
+coconut extract,35,0.8368,173471,Vanilla extract,0.74,false
+coconut flakes,35,0.8368,2515382,"Flour, coconut",0.779,false
+colby monterey jack cheese,35,0.8369,2647438,"Cheese, monterey jack, solid",0.746,false
+crisco oil,35,0.8369,173573,"Oil, avocado",0.612,false
+fat free reduced sodium chicken broth,35,0.837,172888,"Soup, chicken broth, less/reduced sodium, ready to serve",0.744,false
+fine salt,35,0.8371,173468,"Salt, table",0.708,false
+ground oregano,35,0.8371,171328,"Spices, oregano, dried",0.685,false
+ground turkey breast,35,0.8372,171501,"Turkey breast, pre-basted, meat and skin, cooked, roasted",0.7,false
+low fat mayonnaise,35,0.8372,168112,"Salad dressing, mayonnaise and mayonnaise-type, low calorie",0.759,false
+marsala,35,0.8373,168820,Molasses,0.581,false
+mint leaf,35,0.8374,170917,"Spices, bay leaf",0.624,false
+monterey jack pepper cheese,35,0.8374,2647438,"Cheese, monterey jack, solid",0.77,false
+none egg,35,0.8375,171287,"Egg, whole, raw, fresh",0.577,false
+nori,35,0.8375,170431,Poi,0.558,false
+pork loin chops,35,0.8376,168238,"Pork, fresh, loin, center loin (chops), bone-in, separable lean and fat, raw",0.695,false
+salad greens,35,0.8377,169057,"Salad dressing, green goddess, regular",0.711,false
+soba noodles,35,0.8377,168907,"Noodles, japanese, soba, cooked",0.837,false
+spices,35,0.8378,171329,"Spices, paprika",0.844,false
+spiral pasta,35,0.8378,169728,"Pasta, fresh-refrigerated, plain, cooked",0.559,false
+tater tots,35,0.8379,169310,"Taro, tahitian, raw",0.523,false
+vanilla wafers,35,0.838,174973,"Cookies, vanilla wafers, lower fat",0.743,false
+almond meal,34,0.838,2261420,"Flour, almond",0.747,false
+biscuit mix,34,0.8381,172671,"Biscuits, mixed grain, refrigerated dough",0.726,false
+chutney,34,0.8381,170164,"Nuts, chestnuts, chinese, raw",0.572,false
+cinnamon sugar,34,0.8382,169655,"Sugars, granulated",0.622,false
+corn muffin mix,34,0.8383,175003,"Muffins, corn, dry mix, prepared",0.795,false
+dried bread crumbs,34,0.8383,174924,"Bread, white, commercially prepared (includes soft bread crumbs)",0.651,false
+dry pasta,34,0.8384,169736,"Pasta, dry, enriched",0.769,false
+farfalle pasta,34,0.8384,169728,"Pasta, fresh-refrigerated, plain, cooked",0.571,false
+fine bread crumbs,34,0.8385,174924,"Bread, white, commercially prepared (includes soft bread crumbs)",0.636,false
+frozen kernel corn,34,0.8385,169217,"Corn, yellow, whole kernel, frozen, microwaved",0.715,false
+frozen raspberries,34,0.8386,168209,"Raspberries, frozen, red, unsweetened",0.838,false
+green cardamom pods,34,0.8387,170483,"Drumstick pods, raw",0.607,false
+green food coloring,34,0.8387,169282,"Soybeans, green, raw",0.665,false
+grits,34,0.8388,171671,"Cereals, corn grits, white, regular and quick, enriched, cooked with water, with salt",0.556,false
+heirloom tomatoes,34,0.8388,1750354,"Tomato, roma",0.672,false
+hellmann's mayonnaise,34,0.8389,171009,"Salad dressing, mayonnaise, regular",0.616,false
+hominy,34,0.839,169701,"Hominy, canned, white",0.693,false
+italian sausage links,34,0.839,172952,"Sausage, Italian, sweet, links",0.82,false
+linguini,34,0.8391,2003601,"Mushroom, crimini",0.541,false
+mixed mushrooms,34,0.8391,169251,"Mushrooms, white, raw",0.715,false
+nori seaweed,34,0.8392,169280,"Seaweed, agar, raw",0.638,false
+parsnip,34,0.8393,170417,"Parsnips, raw",0.754,false
+petite tomatoes,34,0.8393,1750354,"Tomato, roma",0.724,false
+pie crusts,34,0.8394,167930,"Pie crust, refrigerated, regular, baked",0.759,false
+poblano pepper,34,0.8394,2747662,"Peppers, poblano, seeded, raw",0.728,false
+prepared spaghetti sauce,34,0.8395,171192,"Sauce, pasta, spaghetti/marinara, ready-to-serve",0.768,false
+pretzels,34,0.8395,169064,"Pretzels, soft",0.846,false
+red leaf lettuce,34,0.8396,168431,"Lettuce, red leaf, raw",0.816,false
+rotel,34,0.8397,168170,"Roselle, raw",0.613,false
+rubbed sage,34,0.8397,170935,"Spices, sage, ground",0.608,false
+stew meat,34,0.8398,172602,"Game meat, deer, ground, raw",0.62,false
+tomatoes in juice,34,0.8398,2003596,"Tomato juice, with added ingredients, from concentrate, shelf stable",0.73,false
+udon noodles,34,0.8399,168914,"Rice noodles, cooked",0.656,false
+white button mushrooms,34,0.84,1750347,"Mushrooms, white button",0.897,false
+accompaniment,33,0.84,168758,"Toppings, strawberry",0.609,false
+almond,33,0.8401,2261420,"Flour, almond",0.791,false
+arugula leaves,33,0.8401,169272,"Pumpkin leaves, raw",0.685,false
+broccoli rabe,33,0.8402,170381,"Broccoli raab, raw",0.805,false
+brown mustard seeds,33,0.8402,170929,"Spices, mustard seed, ground",0.689,false
+canadian bacon,33,0.8403,167869,"Canadian bacon, unprepared",0.852,false
+cantaloupe,33,0.8404,169092,"Melons, cantaloupe, raw",0.683,false
+catalina dressing,33,0.8404,2758988,"Dressing, Ranch",0.634,false
+celery seeds,33,0.8405,170920,"Spices, celery seed",0.84,false
+coconut sugar,33,0.8405,171575,"Sauce, peanut, made from coconut, water, sugar, peanuts",0.669,false
+instant coffee granules,33,0.8406,174126,"Beverages, coffee, instant, regular, half the caffeine",0.641,false
+italian parsley leaves,33,0.8406,168575,"Grape leaves, raw",0.591,false
+italian plum tomatoes,33,0.8407,1750354,"Tomato, roma",0.68,false
+lean hamburger,33,0.8407,174036,"Beef, ground, 80% lean meat / 20% fat, raw",0.626,false
+lime rind,33,0.8408,168155,"Limes, raw",0.711,false
+pecan pieces,33,0.8409,170182,"Nuts, pecans",0.731,false
+philadelphia brick cream cheese,33,0.8409,172176,"Cheese, brick",0.686,false
+phyllo pastry,33,0.841,172791,Phyllo dough,0.706,false
+pomegranate juice,33,0.841,167787,"Pomegranate juice, bottled",0.864,false
+potato starch,33,0.8411,168446,Potato flour,0.816,false
+provolone,33,0.8411,170850,"Cheese, provolone",0.813,false
+red chili flakes,33,0.8412,170106,"Peppers, hot chili, red, raw",0.72,false
+rye flour,33,0.8413,2512375,"Flour, rye",0.867,false
+seasoning,33,0.8413,171331,"Spices, poultry seasoning",0.71,false
+serrano chile,33,0.8414,169395,"Peppers, serrano, raw",0.607,false
+thai basil leaves,33,0.8414,168487,"Taro leaves, raw",0.651,false
+veg all,33,0.8415,171060,"Chicken, liver, all classes, raw",0.629,false
+wide noodles,33,0.8415,168914,"Rice noodles, cooked",0.714,false
+yellow bell peppers,33,0.8416,2258589,"Peppers, bell, yellow, raw",0.801,false
+yellow corn meal,33,0.8417,790276,"Flour, corn, yellow, fine meal, enriched",0.691,false
+yoghurt,33,0.8417,171284,"Yogurt, plain, whole milk",0.693,false
+baking potato,32,0.8418,168446,Potato flour,0.762,false
+brown onion,32,0.8418,170000,"Onions, raw",0.732,false
+butter unsalted,32,0.8419,173430,"Butter, without salt",0.874,false
+cayenne powder,32,0.8419,167806,Baobab powder,0.629,false
+chile powder,32,0.842,171319,"Spices, chili powder",0.701,false
+cornbread mix,32,0.842,172330,"Shortening cake mix, soybean (hydrogenated) and cottonseed (hydrogenated)",0.605,false
+dried spaghetti,32,0.8421,168912,"Spaghetti, spinach, cooked",0.686,false
+fat free mayonnaise,32,0.8422,171003,"Salad dressing, KRAFT Mayo Fat Free Mayonnaise Dressing",0.781,false
+ground sausage,32,0.8422,173859,"Sausage, pork, chorizo, link or ground, raw",0.675,false
+halibut fillets,32,0.8423,169068,Vegetarian fillets,0.71,false
+mixed greens,32,0.8423,169256,"Mustard greens, raw",0.717,false
+no salt added tomatoes,32,0.8424,169074,"Tomato sauce, canned, no salt added",0.855,false
+orange liqueur,32,0.8424,168819,"Marmalade, orange",0.67,false
+oriental sesame oil,32,0.8425,171016,"Oil, sesame, salad or cooking",0.663,false
+plums,32,0.8425,169949,"Plums, raw",0.828,false
+port wine,32,0.8426,174837,"Alcoholic beverage, wine, table, white",0.563,false
+semolina,32,0.8427,169715,"Semolina, enriched",0.783,false
+soft brown sugar,32,0.8427,168833,"Sugars, brown",0.78,false
+soy milk,32,0.8428,1750337,"Soy milk, unsweetened, plain, shelf stable",0.699,false
+strong coffee,32,0.8428,175224,"SILK Coffee, soymilk",0.659,false
+tomato and basil pasta sauce,32,0.8429,171582,"Sauce, pesto, CLASSICO, basil pesto, ready-to-serve",0.657,false
+unbleached white flour,32,0.8429,168936,"Wheat flour, white, all-purpose, enriched, unbleached",0.779,false
+unsweetened coconut,32,0.843,174831,"Beverages, Coconut water, ready-to-drink, unsweetened",0.766,false
+whiskey,32,0.843,173662,"Alcoholic beverage, whiskey sour",0.786,false
+anise seed,31,0.8431,171316,"Spices, anise seed",0.84,false
+beef bouillon granules,31,0.8431,174602,Bacon and beef sticks,0.61,false
+beef chuck,31,0.8432,2646174,"Beef, chuck, roast, boneless, choice, raw",0.672,false
+bonito flakes,31,0.8433,173888,"Cereals ready-to-eat, POST Bran Flakes",0.587,false
+chervil,31,0.8433,171318,"Spices, chervil, dried",0.653,false
+chinese noodles,31,0.8434,168905,"Noodles, chinese, chow mein",0.806,false
+chipotle chile in adobo,31,0.8434,171186,"Sauce, hot chile, sriracha",0.546,false
+cod fillets,31,0.8435,169068,Vegetarian fillets,0.733,false
+cream of coconut,31,0.8435,170580,"Nuts, coconut cream, raw (liquid expressed from grated meat)",0.629,false
+cream of mushroom,31,0.8436,172915,"Soup, cream of mushroom, canned, prepared with equal volume water",0.725,false
+cumin ground,31,0.8436,170923,"Spices, cumin seed",0.704,false
+dipping sauce,31,0.8437,174523,"Sauce, barbecue",0.685,false
+fava beans,31,0.8437,168574,"Beans, fava, in pod, raw",0.72,false
+garam masala powder,31,0.8438,170461,Tomato powder,0.664,false
+grape jelly,31,0.8438,169642,Jellies,0.635,false
+ground italian sausage,31,0.8439,171631,"Sausage, Italian, pork, mild, raw",0.687,false
+israeli couscous,31,0.8439,169700,"Couscous, cooked",0.727,false
+karo syrup,31,0.844,167743,"Syrup, Cane",0.679,false
+lettuce leaf,31,0.8441,168431,"Lettuce, red leaf, raw",0.773,false
+milk mozzarella cheese,31,0.8441,170845,"Cheese, mozzarella, whole milk",0.836,false
+milk yogurt,31,0.8442,171284,"Yogurt, plain, whole milk",0.75,false
+muenster cheese,31,0.8442,171245,"Cheese, muenster",0.9,false
+mushroom pieces,31,0.8443,169251,"Mushrooms, white, raw",0.718,false
+no salt added tomato sauce,31,0.8443,169074,"Tomato sauce, canned, no salt added",0.881,false
+papaya,31,0.8444,169926,"Papayas, raw",0.81,false
+penne rigate,31,0.8444,167780,Prune puree,0.526,false
+radish,31,0.8445,169276,"Radishes, raw",0.792,false
+raw cashews,31,0.8445,170162,"Nuts, cashew nuts, raw",0.807,false
+red chili pepper flakes,31,0.8446,170106,"Peppers, hot chili, red, raw",0.738,false
+reduced fat mayonnaise,31,0.8446,171443,"Mayonnaise, reduced fat, with olive oil",0.861,false
+san marzano tomatoes,31,0.8447,1750354,"Tomato, roma",0.656,false
+seedless red grapes,31,0.8447,2263890,"Grapes, red, seedless, raw",0.814,false
+self rising corn meal,31,0.8448,169739,Barley flour or meal,0.599,false
+sherry wine vinegar,31,0.8449,172240,"Vinegar, red wine",0.722,false
+soft breadcrumbs,31,0.8449,169064,"Pretzels, soft",0.761,false
+sparkling water,31,0.845,173647,"Beverages, water, tap, drinking",0.646,false
+spicy brown mustard,31,0.845,170929,"Spices, mustard seed, ground",0.647,false
+strawberry jello,31,0.8451,175228,SILK Strawberry soy yogurt,0.722,false
+baby bella mushrooms,30,0.8451,169251,"Mushrooms, white, raw",0.635,false
+bibb lettuce,30,0.8452,168429,"Lettuce, butterhead (includes boston and bibb types), raw",0.638,false
+canned crushed tomatoes,30,0.8452,170501,"Tomatoes, crushed, canned",0.891,false
+fat free half and half,30,0.8453,172212,"Cream, half and half, fat free",0.876,false
+ginger garlic paste,30,0.8453,170926,"Spices, ginger, ground",0.629,false
+imitation crabmeat,30,0.8454,174203,"Crustaceans, crab, alaska king, imitation, made from surimi",0.707,false
+lean beef,30,0.8454,174036,"Beef, ground, 80% lean meat / 20% fat, raw",0.727,false
+long grain brown rice,30,0.8455,2512380,"Rice, brown, long grain, unenriched, raw",0.738,false
+low fat cream cheese,30,0.8455,169079,"Cheese, cream, low fat",0.864,false
+low sodium beef broth,30,0.8456,171179,"Soup, SWANSON, beef broth, lower sodium",0.787,false
+miso paste,30,0.8456,172442,Miso,0.766,false
+orange juice concentrate,30,0.8457,169100,"Orange juice, chilled, includes from concentrate",0.826,false
+oyster mushrooms,30,0.8457,1750345,"Mushroom, oyster",0.889,false
+part skim mozzarella,30,0.8458,170847,"Cheese, mozzarella, part skim milk",0.873,false
+pickling salt,30,0.8458,173468,"Salt, table",0.632,false
+ripe mango,30,0.8459,169910,"Mangos, raw",0.709,false
+ripe peaches,30,0.8459,169928,"Peaches, yellow, raw",0.773,false
+roast beef,30,0.846,174597,Roast beef spread,0.84,false
+roasted red bell peppers,30,0.8461,2258590,"Peppers, bell, red, raw",0.769,false
+salsa verde,30,0.8461,171824,"Sauce, salsa, verde, ready-to-serve",0.742,false
+stuffed olives,30,0.8462,332791,"Olives, green, Manzanilla, stuffed with pimiento",0.766,false
+tuna in water,30,0.8462,175158,"Fish, tuna, white, canned in water, drained solids",0.732,false
+unsalted peanuts,30,0.8463,2515376,"Peanuts, raw",0.784,false
+wheat hamburger buns,30,0.8463,169719,"Wheat, hard white",0.688,false
+adobo sauce,29,0.8464,174523,"Sauce, barbecue",0.654,false
+apricot jam,29,0.8464,170645,"Jams and preserves, apricot",0.794,false
+berry cranberry sauce,29,0.8465,167803,"Cranberry sauce, whole, canned, OCEAN SPRAY",0.718,false
+cardamom powder,29,0.8465,170461,Tomato powder,0.682,false
+chipotle chiles in adobo,29,0.8466,171186,"Sauce, hot chile, sriracha",0.561,false
+coarse black pepper,29,0.8466,170931,"Spices, pepper, black",0.677,false
+cracker barrel mozzarella cheese,29,0.8467,170845,"Cheese, mozzarella, whole milk",0.666,false
+crimini mushrooms,29,0.8467,2003601,"Mushroom, crimini",0.887,false
+dry penne pasta,29,0.8468,2759000,"Pasta, dry, whole grain, spaghetti ",0.699,false
+evaporated skim milk,29,0.8468,171302,"Milk, evaporated, 2% fat, with added vitamin A and vitamin D",0.687,false
+extravirgin olive oil,29,0.8469,171413,"Oil, olive, salad or cooking",0.636,false
+frank's red sauce,29,0.8469,174523,"Sauce, barbecue",0.67,false
+frosting,29,0.847,169620,"Frostings, vanilla, creamy, ready-to-eat",0.753,false
+grnd cumin,29,0.847,170923,"Spices, cumin seed",0.595,false
+hard salami,29,0.8471,2759005,"Salami, hard, sliced",0.806,false
+instant coffee,29,0.8471,174126,"Beverages, coffee, instant, regular, half the caffeine",0.715,false
+italian salad dressing mix,29,0.8472,168096,"Salad dressing, italian dressing, reduced calorie",0.765,false
+low fat mozzarella cheese,29,0.8472,167735,"Cheese, mozzarella, low sodium",0.831,false
+none red pepper,29,0.8473,2258590,"Peppers, bell, red, raw",0.643,false
+pitted olives,29,0.8473,172926,"Olive loaf, pork",0.696,false
+reduced fat feta cheese,29,0.8474,172215,"Cheese, provolone, reduced fat",0.755,false
+ripe plum tomatoes,29,0.8474,170050,"Tomatoes, red, ripe, cooked",0.693,false
+rotel tomatoes,29,0.8475,170096,"Tomatoes, yellow, raw",0.654,false
+seedless cucumber,29,0.8475,169225,"Cucumber, peeled, raw",0.672,false
+serrano chilies,29,0.8476,169395,"Peppers, serrano, raw",0.601,false
+serrano peppers,29,0.8476,169395,"Peppers, serrano, raw",0.815,false
+shells,29,0.8477,172800,"Taco shells, baked",0.694,false
+smoked gouda cheese,29,0.8477,171241,"Cheese, gouda",0.799,false
+sumac,29,0.8478,170400,"Celeriac, raw",0.47,false
+tahini paste,29,0.8478,170160,"Nuts, almond paste",0.591,false
+tamari soy sauce,29,0.8479,174278,Soy sauce made from soy (tamari),0.798,false
+tea bags,29,0.8479,174120,"Beverages, tea, Oolong, brewed",0.633,false
+unseasoned rice vinegar,29,0.848,172240,"Vinegar, red wine",0.671,false
+vegetable oil cooking spray,29,0.848,171430,"Oil, PAM cooking spray, original",0.708,false
+vidalia onions,29,0.8481,1104962,"Onions, white, raw",0.606,false
+water artichoke hearts,29,0.8481,167714,"Hearts of palm, raw",0.633,false
+wheat penne,29,0.8482,169719,"Wheat, hard white",0.665,false
+white cheddar cheese,29,0.8482,328637,"Cheese, cheddar",0.798,false
+a original sauce,28,0.8483,171830,"Sauce, barbecue, OPEN PIT, original",0.769,false
+amaretto,28,0.8483,171697,"Apricots, raw",0.565,false
+bbq sauce,28,0.8484,174523,"Sauce, barbecue",0.823,false
+beef consomme,28,0.8484,174557,"Soup, beef broth, bouillon, consomme, prepared with equal volume water",0.608,false
+broccolini,28,0.8485,321900,"Broccoli, raw",0.751,false
+burgundy wine,28,0.8485,173208,"Alcoholic Beverage, wine, table, red, Burgundy",0.751,false
+catfish fillets,28,0.8485,169068,Vegetarian fillets,0.715,false
+chick peas,28,0.8486,171182,"SMART SOUP, Moroccan Chick Pea",0.643,false
+chilli powder,28,0.8486,171319,"Spices, chili powder",0.777,false
+condensed beef broth,28,0.8487,171164,"Soup, vegetable with beef broth, canned, condensed",0.789,false
+dried beef,28,0.8487,170604,"Beef, cured, dried",0.825,false
+dried cilantro,28,0.8488,169997,"Coriander (cilantro) leaves, raw",0.683,false
+dried figs,28,0.8488,174665,"Figs, dried, uncooked",0.866,false
+dried lentils,28,0.8489,172420,"Lentils, raw",0.785,false
+enoki mushrooms,28,0.8489,2003600,"Mushroom, enoki",0.866,false
+fat free ricotta cheese,28,0.849,172207,"Cheese, cream, fat free",0.732,false
+french dressing,28,0.849,171416,"Salad dressing, french, home recipe",0.703,false
+fritos,28,0.8491,171834,"Dip, FRITO'S, bean, original flavor",0.652,false
+frozen,28,0.8491,169912,"Melon balls, frozen",0.709,false
+frozen baby peas,28,0.8492,170020,"Peas and onions, frozen, unprepared",0.748,false
+frozen shrimp,28,0.8492,175179,"Crustaceans, shrimp, raw",0.659,false
+full fat coconut milk,28,0.8493,2346387,"Cream, sour, full fat",0.648,false
+golden brown sugar,28,0.8493,168833,"Sugars, brown",0.775,false
+graham cracker crust,28,0.8494,167520,"Pie Crust, Cookie-type, Graham Cracker, Ready Crust",0.725,false
+green chillies,28,0.8494,169992,"Chicory greens, raw",0.694,false
+ground sage,28,0.8495,170935,"Spices, sage, ground",0.776,false
+homemade chicken stock,28,0.8495,172884,"Soup, stock, chicken, home-prepared",0.766,false
+kielbasa,28,0.8496,173877,"Kielbasa, fully cooked, grilled",0.639,false

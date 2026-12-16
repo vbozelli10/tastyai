@@ -1,0 +1,28 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Large or generated data (never commit the 2.3 GB dataset or the index)
+data/raw/
+data/interim/
+data/usda/
+qdrant_storage/
+*.sqlite
+*.sqlite3
+*.db
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# Pipeline outputs (the quality report in data/catalog/ is kept)
+data/catalog/*.parquet
+data/index/
