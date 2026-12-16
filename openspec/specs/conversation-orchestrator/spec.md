@@ -1,0 +1,195 @@
+# conversation-orchestrator Specification
+
+## Purpose
+
+Defines the orchestrator: the agent that owns the conversation state, decides
+what each message needs, hands searches to the recipe search agent and writes
+every reply the person sees.
+
+## Requirements
+
+### Requirement: Owns the conversation state
+The orchestrator SHALL keep, for one session, the messages exchanged, the
+preferences the person has stated, the recipes shown so far and the recipe
+chosen. No other component SHALL keep conversation state.
+
+#### Scenario: Preference stated earlier still applies
+- **WHEN** the person says they are vegetarian and, two messages later, asks for a quick lunch
+- **THEN** the search that follows is restricted to vegetarian recipes
+
+#### Scenario: New session
+- **WHEN** a new session starts
+- **THEN** it has no messages, preferences, shown recipes or chosen recipe
+
+### Requirement: Understands stated preferences
+The orchestrator SHALL read from the person's words a maximum total time, limits
+on carbohydrates and calories, diet restrictions (low-carb, vegetarian,
+dairy-free) and ingredients to avoid, and keep them as named values in the
+conversation state.
+
+#### Scenario: Several preferences in one message
+- **WHEN** the person writes "something Italian and low-carb for tonight, I have 30 minutes"
+- **THEN** the state holds the low-carb restriction and a maximum total time of 30 minutes
+- **AND** the description of what they want mentions an Italian dinner
+
+#### Scenario: Ingredient to avoid
+- **WHEN** the person writes "no mushrooms, please"
+- **THEN** the state lists mushrooms as an ingredient to avoid
+
+### Requirement: Decides what each message needs
+For each message the orchestrator SHALL choose one of three actions: answer
+directly, ask one clarifying question, or hand a search to the recipe search
+agent.
+
+#### Scenario: Greeting
+- **WHEN** the person writes "hello"
+- **THEN** the orchestrator answers without running a search
+
+#### Scenario: Request too vague to search
+- **WHEN** the person writes "I'm hungry" and has stated no preference
+- **THEN** the orchestrator asks one question about what they would like
+- **AND** it does not run a search
+
+#### Scenario: Clear request
+- **WHEN** the person writes "a vegetarian dinner in under 40 minutes"
+- **THEN** the orchestrator hands a search to the recipe search agent
+
+### Requirement: Delegates with a brief
+When it hands over a search, the orchestrator SHALL give the search agent a
+brief that holds a description of what the person wants, every preference in
+the state and the ids of the recipes already shown. It SHALL NOT pass the
+conversation.
+
+#### Scenario: Brief carries the state
+- **WHEN** the state holds the low-carb restriction, a maximum of 30 minutes and two recipes already shown
+- **THEN** the brief holds the low-carb restriction, the 30-minute limit and those two recipe ids
+
+### Requirement: Suggests two or three recipes
+After a search that found recipes, the orchestrator SHALL suggest up to 3 of
+them, each with its title, total time and a short reason it fits. It SHALL add
+the suggested recipes to the recipes shown.
+
+#### Scenario: Three recipes found
+- **WHEN** the search agent returns 3 recipes
+- **THEN** the reply names the 3 recipes with the total time of each
+- **AND** the state lists the 3 recipes as shown
+
+### Requirement: Follow-ups refine the search
+When the person adds or changes a condition, the orchestrator SHALL update the
+preferences and search again with all of them. Earlier preferences SHALL stay
+in force until the person changes them.
+
+#### Scenario: Something quicker
+- **WHEN** the person has been shown a recipe that takes 45 minutes and writes "I like it, but do you have something quicker?"
+- **THEN** the next brief has a maximum total time below 45 minutes
+- **AND** it still holds every earlier preference
+
+#### Scenario: Fewer carbohydrates
+- **WHEN** the person writes "do you have an option with less carbs?" after seeing suggestions
+- **THEN** the next brief has a carbohydrate limit below the lowest value among the recipes shown
+
+#### Scenario: Preference changed
+- **WHEN** the person said 30 minutes earlier and now writes "actually, I have an hour"
+- **THEN** the maximum total time in the state becomes 60 minutes
+
+### Requirement: Presents the chosen recipe in full
+When the person chooses one of the recipes shown, the orchestrator SHALL record
+it as the recipe chosen and present it in full: title, total time, servings,
+nutrition per serving, ingredients and step-by-step directions.
+
+#### Scenario: Choosing by position
+- **WHEN** the person writes "I'll take the second one"
+- **THEN** the reply presents the second recipe shown, with its ingredients and directions
+- **AND** the state records it as the recipe chosen
+
+#### Scenario: Nutrition unknown
+- **WHEN** the chosen recipe has no known nutrition
+- **THEN** the reply says nutrition is not available for it and gives no nutrition values
+
+### Requirement: Recipe facts come from the tools
+Every recipe title, time, serving count, nutrition value, ingredient and
+direction in a reply SHALL equal the value the recipe tools returned. The
+orchestrator SHALL NOT suggest a recipe the search agent did not return.
+
+#### Scenario: Values in a suggestion
+- **WHEN** a reply suggests a recipe
+- **THEN** the total time shown equals the value in the catalog for that recipe
+
+#### Scenario: Full recipe
+- **WHEN** a reply presents the chosen recipe
+- **THEN** its ingredients and directions are the ones in the catalog, in the same order
+
+### Requirement: Says plainly when limits were loosened or nothing fits
+When the search agent loosened a limit, the reply SHALL say which limit and
+what value was used. When nothing was found, the reply SHALL say so and suggest
+a condition the person could relax.
+
+#### Scenario: Time limit loosened
+- **WHEN** the search agent reports that it loosened the time limit from 10 to 20 minutes
+- **THEN** the reply says nothing was found within 10 minutes and that the suggestions take up to 20
+
+#### Scenario: Nothing found
+- **WHEN** the search agent returns "nothing found"
+- **THEN** the reply says no recipe fits
+- **AND** it suggests no recipe
+
+### Requirement: Stays on the subject of food
+The orchestrator SHALL decline requests that are not about food, cooking or
+meals, politely and without running a search, and offer to help find a meal.
+
+#### Scenario: Unrelated request
+- **WHEN** the person writes "write me a cover letter"
+- **THEN** the reply declines and offers help with meals
+- **AND** no search is run
+
+### Requirement: Survives a failed search
+When the search agent reports that the search could not be done, the
+orchestrator SHALL tell the person, keep the conversation state and stay ready
+for the next message.
+
+#### Scenario: Recipe tools unavailable
+- **WHEN** the search agent returns a result that says the search failed
+- **THEN** the reply says recipes cannot be searched right now
+- **AND** the preferences stated so far are still in the state
+
+### Requirement: A turn has a known maximum cost
+For one message from the person, the orchestrator SHALL make at most 3 model
+calls of its own and start at most one run of the search agent.
+
+#### Scenario: Counting calls in a turn
+- **WHEN** the orchestrator handles one message
+- **THEN** it has made no more than 3 model calls
+- **AND** it has started the search agent no more than once
+
+### Requirement: Models are set in configuration
+The model for each agent SHALL be set in configuration, and the OpenRouter API
+key SHALL be read from the environment. A missing key SHALL give a message that
+names the variable to set.
+
+#### Scenario: API key missing
+- **WHEN** a conversation is started without the API key in the environment
+- **THEN** it stops with a message that names the variable to set
+- **AND** no model call is made
+
+### Requirement: Conversation in the terminal
+A command SHALL start a conversation in the terminal. It SHALL start the
+recipes MCP server itself and stop it when the conversation ends.
+
+#### Scenario: Starting and ending
+- **WHEN** the person runs the command, exchanges messages and types "exit"
+- **THEN** the command ends
+- **AND** the recipes MCP server it started is no longer running
+
+#### Scenario: Search index missing
+- **WHEN** the command is run before the search index has been built
+- **THEN** it stops with a message that names `tastyai-data run all`
+
+### Requirement: Handles the demo conversation
+With the real models and the real catalog, the orchestrator SHALL carry the
+conversation the assignment uses as its example, written in English.
+
+#### Scenario: Request, refinement and choice
+- **WHEN** the person asks for a low-carb Italian dinner, then asks for something quicker, then chooses one
+- **THEN** the first reply suggests 2 or 3 low-carb recipes
+- **AND** the second reply suggests a recipe with a shorter total time than the ones first shown
+- **AND** the third reply presents the chosen recipe with its ingredients and directions

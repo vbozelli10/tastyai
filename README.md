@@ -436,7 +436,7 @@ To run only the tests that don't load the embedding model:
 
 ```
 openspec/
-  specs/                       Current specs: recipe-catalog, recipe-search, recipes-mcp
+  specs/                       Current specs, one folder per capability (five so far)
   changes/                     Changes in progress
   changes/archive/             Finished changes: proposal, design, tasks, specs
 src/tastyai/agents/
@@ -483,11 +483,11 @@ its design decisions with the alternatives that were rejected, and its task list
 |---|---|---|
 | `2026-12-15-add-recipe-data-pipeline` | D1 to D15 | 50 |
 | `2026-12-16-add-recipes-mcp-server` | D1 to D10 | 34 |
+| `2026-12-16-add-conversation-agents` | D1 to D16 | 56 |
 
-The change in progress, `openspec/changes/add-conversation-agents/`, has decisions D1 to
-D16 and 56 tasks.
-
-The requirements and their scenarios live in `openspec/specs/`.
+The requirements and their scenarios live in `openspec/specs/`, one folder per
+capability: `recipe-catalog`, `recipe-search`, `recipes-mcp`, `recipe-agent` and
+`conversation-orchestrator`.
 
 Every threshold in the code is a named constant in `src/tastyai/data/settings.py` that
 points back to its design decision. The dataset commit, the embedding model revision,
