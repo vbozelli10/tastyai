@@ -1,0 +1,109 @@
+"""The `tastyai-chat` command (spec conversation-orchestrator; tasks 12.x)."""
+
+import os
+import subprocess
+import sys
+
+import pytest
+
+from tastyai.agents import cli, render
+from tastyai.agents.llm import Models
+from tastyai.data import settings as S
+from tests.scripted import call, reply_text, scripted, submit_found, understand
+
+
+def server_running(paths) -> bool:
+    found = subprocess.run(["pgrep", "-f", f"tastyai.recipes_mcp --data-dir {paths.data_dir}"], capture_output=True)
+    return found.returncode == 0
+
+
+class Terminal:
+    """Stands in for the person at the keyboard: typed lines in, printed lines out."""
+
+    def __init__(self, *typed, on_read=None):
+        self.typed, self.printed, self.on_read = list(typed), [], on_read
+
+    def read(self, prompt):
+        if self.on_read:
+            self.on_read()
+        if not self.typed:
+            raise EOFError
+        self.printed.append(f"{prompt.strip()} {self.typed[0]}")
+        return self.typed.pop(0)
+
+    def write(self, line):
+        self.printed.append(line)
+
+
+def chat_models():
+    orchestrator = scripted(
+        understand("answer", reply="Hello! What would you like to eat?"),
+        understand("search", description="low-carb italian dinner", low_carb=True),
+        reply_text("Low-carb Italian, coming up.", "Which one would you like?"),
+    )
+    search = scripted(call("search_recipes", query="low-carb italian dinner", low_carb=True), submit_found(3))
+    return Models(orchestrator=orchestrator, search=search)
+
+
+# ---------------------------------------------------------------- 12.1, 12.3 Starting and ending
+
+
+@pytest.mark.slow
+def test_starting_and_ending(small_index):
+    paths = small_index["child"]
+    seen_running = []
+    terminal = Terminal(
+        "hello", "", "a low-carb italian dinner", "exit", "never read", on_read=lambda: seen_running.append(server_running(paths))
+    )
+    models = chat_models()
+    cli.main(["--data-dir", str(paths.data_dir)], models=models, read=terminal.read, write=terminal.write)
+
+    assert all(seen_running) and len(seen_running) == 4  # the command started the server itself
+    assert not server_running(paths)  # and stopped it when the conversation ended
+    assert terminal.typed == ["never read"]  # "exit" ended the conversation
+    printed = terminal.printed
+    assert printed[0] == cli.STARTING and render.GREETING in printed[1]
+    hello = printed.index("you> hello")
+    request = printed.index("you> a low-carb italian dinner")
+    assert printed[hello + 1] == "\ntastyai> Hello! What would you like to eat?"  # no progress line for a greeting
+    assert printed[request + 1] == cli.SEARCHING_LINE  # 12.3: shown while the search runs
+    assert printed[request + 2].startswith("\ntastyai> Low-carb Italian, coming up.")
+    assert "1. " in printed[request + 2] and printed[request + 2].endswith("Which one would you like?")
+    assert printed.count(cli.SEARCHING_LINE) == 1
+    assert models.orchestrator.replies == [] and models.search.replies == []
+
+
+@pytest.mark.slow
+def test_end_of_input_ends_the_conversation(small_index):
+    paths = small_index["child"]
+    terminal = Terminal()  # nothing typed: end of input straight away
+    cli.main(["--data-dir", str(paths.data_dir)], models=chat_models(), read=terminal.read, write=terminal.write)
+    assert not server_running(paths)
+    assert terminal.printed[0] == cli.STARTING
+
+
+def test_quit_is_an_end_word():
+    assert {"exit", "quit"} == cli.END_WORDS
+
+
+# ---------------------------------------------------------------- 12.2 Search index missing
+
+
+def test_search_index_missing(tmp_path):
+    env = {**os.environ, S.API_KEY_VAR: "not-a-real-key"}
+    done = subprocess.run(
+        [sys.executable, "-m", "tastyai.agents.cli", "--data-dir", str(tmp_path)],
+        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60, input="hello\n",
+    )
+    assert done.returncode == cli.EXIT_NOT_READY == 2
+    assert "tastyai-data run all" in done.stderr and "not found" in done.stderr
+    assert "tastyai>" not in done.stdout
+
+
+def test_the_api_key_is_checked_before_the_index(tmp_path):
+    env = {k: v for k, v in os.environ.items() if k != S.API_KEY_VAR}
+    done = subprocess.run(
+        [sys.executable, "-m", "tastyai.agents.cli", "--data-dir", str(tmp_path)],
+        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60,
+    )
+    assert done.returncode == 2 and S.API_KEY_VAR in done.stderr and "tastyai-data" not in done.stderr

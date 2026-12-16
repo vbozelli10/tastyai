@@ -80,6 +80,28 @@ MIN_COMPARE_RECIPES = 2
 MAX_COMPARE_RECIPES = 5
 SEARCH_TOOL_TARGET_MS = 500
 
+# --- Conversation agents (change add-conversation-agents, design D11, D14) --
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+API_KEY_VAR = "OPENROUTER_API_KEY"
+ORCHESTRATOR_MODEL_VAR = "TASTYAI_ORCHESTRATOR_MODEL"
+SEARCH_MODEL_VAR = "TASTYAI_SEARCH_MODEL"
+DEFAULT_ORCHESTRATOR_MODEL = "anthropic/claude-haiku-5.5"
+DEFAULT_SEARCH_MODEL = "anthropic/claude-haiku-5.5"
+MODEL_TEMPERATURE = 0.0
+# Hidden reasoning counts as output: about 200 tokens per call, enough to cut a reply off at the
+# output limit. The agents decide in explicit steps instead, so it is off.
+MODEL_REASONING_ENABLED = False
+MODEL_TIMEOUT_S = 60
+ORCHESTRATOR_MAX_OUTPUT_TOKENS = 500
+SEARCH_AGENT_MAX_OUTPUT_TOKENS = 500
+SEARCH_AGENT_MAX_STEPS = 8  # one step = one decision by the model
+ORCHESTRATOR_MAX_MODEL_CALLS = 3  # per message from the person
+DEFAULT_RECIPES_WANTED = 3
+MIN_RECIPES_WANTED = 1
+MAX_RECIPES_WANTED = 5
+MESSAGE_WINDOW = 12  # most recent messages the orchestrator's model sees
+MCP_START_TIMEOUT_S = 120
+
 
 @dataclass(frozen=True)
 class Paths:

@@ -14,6 +14,43 @@ import pytest
 from tastyai.data.settings import PROJECT_ROOT, Paths
 
 FIXTURES = PROJECT_ROOT / "tests" / "fixtures"
+
+
+# ---------------------------------------------------------------- live tests (real models, spend credit)
+
+
+def pytest_addoption(parser):
+    parser.addoption(
+        "--live",
+        action="store_true",
+        default=False,
+        help="run the tests that call the real models through OpenRouter (spends credit)",
+    )
+
+
+def live_skip_reason(live_requested: bool, key: str | None) -> str | None:
+    """Why a `live` test is skipped, or None when it may run."""
+    if not live_requested:
+        return "live test: run with --live to call the real models"
+    if not (key or "").strip():
+        return "live test: OPENROUTER_API_KEY is not set"
+    return None
+
+
+def pytest_collection_modifyitems(config, items):
+    import os
+
+    from tastyai.agents.llm import load_env
+    from tastyai.data import settings as S
+
+    live_requested = config.getoption("--live")
+    if live_requested:
+        load_env()  # the .env file of the folder pytest is run from
+    reason = live_skip_reason(live_requested, os.environ.get(S.API_KEY_VAR))
+    if reason:
+        for item in items:
+            if "live" in item.keywords:
+                item.add_marker(pytest.mark.skip(reason=reason))
 RAW_SAMPLE = FIXTURES / "raw_sample.csv"
 
 
@@ -169,3 +206,32 @@ def mcp(small_search) -> McpTestClient:
     from tastyai.recipes_mcp.server import build_server
 
     return McpTestClient(build_server(small_search))
+
+
+# ---------------------------------------------------------------- conversation agents
+
+
+@pytest.fixture(scope="session")
+def with_recipe_tools(small_search):
+    """Run an async function that is given the recipe tools on the small index.
+
+    The tools are real: the recipes MCP server, reached through FastMCP's in-memory client.
+    Usage: `with_recipe_tools(lambda tools: some_coroutine(tools))`.
+    """
+    import asyncio
+
+    from fastmcp import Client
+
+    from tastyai.agents.tools import RecipeTools
+    from tastyai.recipes_mcp.server import build_server
+
+    server = build_server(small_search)
+
+    def run(fn):
+        async def go():
+            async with Client(server) as client:
+                return await fn(RecipeTools(client))
+
+        return asyncio.run(go())
+
+    return run

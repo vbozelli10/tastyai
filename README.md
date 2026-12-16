@@ -12,14 +12,15 @@ then archived.
 | Recipe data pipeline (clean, enrich, select) | Done |
 | Semantic search over a vector database | Done |
 | Recipes MCP server (search, get, compare tools) | Done |
-| Orchestrator and search agents | Not started |
-| Language detection, comparison, recipe image, memory | Not started |
+| Orchestrator and search agents, conversation in the terminal | Done |
+| Language detection, comparison questions, recipe image, memory across sessions | Not started |
 | Tracing and evaluation suite | Not started |
 | Chat interface | Not started |
 
-This README documents the two changes built so far: `add-recipe-data-pipeline`
-(everything from the raw dataset to a searchable catalog of 30,000 recipes) and
-`add-recipes-mcp-server` (that search offered to agents as tools).
+This README documents the three changes built so far: `add-recipe-data-pipeline`
+(everything from the raw dataset to a searchable catalog of 30,000 recipes),
+`add-recipes-mcp-server` (that search offered to agents as tools) and
+`add-conversation-agents` (the two agents that hold a conversation and find recipes).
 
 ## What the pipeline does
 
@@ -95,7 +96,8 @@ From `data/catalog/quality_report.md`, which is regenerated on every run:
 ## Setup
 
 Requirements: Python 3.12 and about 8 GB of free disk space. No Docker and no API keys
-are needed for the pipeline.
+are needed for the pipeline, the search or the MCP server. Talking to the assistant
+needs an OpenRouter API key (see [Conversation agents](#conversation-agents)).
 
 ```bash
 python3.12 -m venv .venv
@@ -258,25 +260,171 @@ async def main():
 asyncio.run(main())
 ```
 
+## Conversation agents
+
+Two agents turn the recipe tools into a conversation. Both are LangGraph graphs and
+call their models through OpenRouter.
+
+```
+person ── message ──> ORCHESTRATOR ── brief ──> SEARCH AGENT ── tool calls ──> recipes MCP server
+       <── reply ───  owns the state <─ result ─  works in a loop <── results ──  (search, get, compare)
+```
+
+| | Orchestrator | Search agent |
+|---|---|---|
+| Job | Decide what each message needs, keep the conversation state, write the reply | Find the recipes that fit a brief |
+| Sees | The last 12 messages and the state: preferences, recipes shown, recipe chosen | Only the brief: a description, limits, diet restrictions, ingredients to avoid, ids to leave out |
+| Shape | Fixed: understand, then answer, search or present | A loop: the model picks each step after reading the last result |
+| Limit per message | 3 model calls, 1 search | 8 steps |
+
+### Starting a conversation
+
+Put your OpenRouter key in a `.env` file first. The file is ignored by git.
+
+```bash
+cp .env.example .env
+```
+
+Then, with the search index built:
+
+```bash
+.venv/bin/tastyai-chat
+```
+
+The command starts the recipes MCP server itself (about 10 seconds), stops it when you
+type `exit`, and prints "Searching recipes..." while a search runs. `--verbose` shows
+every model call with its tokens. Without a key or without an index it stops with a
+message that says what is missing.
+
+| Variable | Effect |
+|---|---|
+| `OPENROUTER_API_KEY` | Required. Read from the environment or from `.env` in the current folder |
+| `TASTYAI_ORCHESTRATOR_MODEL` | Model of the orchestrator (default `anthropic/claude-haiku-5.5`) |
+| `TASTYAI_SEARCH_MODEL` | Model of the search agent (default `anthropic/claude-haiku-5.5`) |
+
+### What one message goes through
+
+1. **Understand** (one model call): the orchestrator returns an action and the complete,
+   updated preferences as a typed record. The actions are `answer`, `ask` (one
+   clarifying question), `search`, `present` (the person chose a recipe) and `decline`
+   (not about food).
+2. **Search**, when asked for: code builds the brief from the state, and the search
+   agent runs once. It searches, reads the results, and searches again with other words
+   or a looser limit until it has enough, then submits recipe ids with a reason each.
+3. **Reply**: for suggestions, one more model call writes an opening and a closing
+   sentence. Everything else in the reply is written by code.
+
+A follow-up such as "something quicker" is a new search: the understand step turns it
+into a time limit below the recipes already shown, every earlier preference still
+applies, and recipes already shown are left out.
+
+### What the model decides and what code guarantees
+
+A model can ignore an instruction, so every rule that must always hold is code.
+
+| Rule | How it is enforced |
+|---|---|
+| Only recipes the tools returned | The search agent records every tool result; an id that is not in the record is dropped |
+| Times, servings and nutrition are the catalog's | Copied from the tool result, never from the model's text |
+| Diet restrictions are never loosened | Recipes that break a flag are dropped, whatever the model proposes |
+| Ingredients to avoid | Code fetches each proposed recipe and looks for the word in its ingredients (singular and plural) |
+| Recipes already shown are not repeated | Their ids go in the brief and are dropped from the result |
+| Loosened limits are reported | Worked out by comparing the returned recipes with the brief, and stated in the reply |
+| The full recipe is exact | Ingredients and directions are written out by code from `get_recipe` |
+| A turn has a maximum cost | Model calls are counted, retries included; the fourth call in a turn is refused |
+
+When something fails, the conversation continues: a failed model call is retried once
+and then answered with a short apology, output that does not match its record is sent
+back to the model once with the reason, and a search that cannot be done is reported
+as such. The state is kept in every case.
+
+### Measured with the real models
+
+The live tests ran on `anthropic/claude-haiku-5.5` ($0.10 per million input tokens,
+$0.50 per million output tokens on OpenRouter on 2026-12-16):
+
+| Live test | Model calls | Input tokens | Output tokens | Cost |
+|---|---|---|---|---|
+| Search agent, demo request (1 search, then submit) | 2 | 7,111 | 449 | $0.0009 |
+| Demo conversation: request, "something quicker", choice | 9 | 24,364 | 1,526 | $0.0032 |
+| Four understanding checks (one call each) | 4 | 9,189 | 763 | $0.0013 |
+| **All six tests** | **15** | **40,664** | **2,738** | **$0.0054** |
+
+- **A search turn** took 4 model calls: understand, two search agent steps, and the
+  reply sentences. The limits allow up to 3 orchestrator calls and 8 agent steps.
+- **Every orchestrator call sends about 2,300 input tokens** even for "hello": the
+  system prompt, the state and the record it must fill in.
+- **Hidden reasoning is off** (`MODEL_REASONING_ENABLED` in `settings.py`). By default
+  the model adds about 200 reasoning tokens to every call, and they count as output:
+  that was enough to cut a reply off at the 500-token limit, which the first live run
+  showed. A reply that is cut off is now sent back to the model, never read as "nothing
+  found".
+
+The demo conversation, as the live test printed it (shortened):
+
+```
+you> Hi, I'm looking for a low-carb Italian dinner.
+tastyai> A low-carb Italian dinner sounds delicious, and I've found a few options that should fit the bill nicely.
+  1. Chicken Parmesan (Low-Carb, Keto) - 42 min, 785.8 kcal and 13.3 g carbs per serving. ...
+  2. Chicken & Cabbage Alfredo-Low Carb - 18 min, 364.8 kcal and 7.1 g carbs per serving. ...
+  3. Low Carb Lasagna - 65 min, 609.4 kcal and 16.4 g carbs per serving. ...
+you> These look good, but I don't have much time. Do you have something quicker?
+tastyai> Of course, I can point you toward options that come together much faster.
+  1. Italian Chicken - 11 min, 333.8 kcal and 10.9 g carbs per serving. ...
+  2. Quick And Easy Lasagna - 13 min, 663.6 kcal and 15.2 g carbs per serving. ...
+  3. Easy Cheese Ravioli - 13 min, 258 kcal and 13.2 g carbs per serving. ...
+you> I'll take the first one.
+tastyai> Italian Chicken
+  Total time: 11 min   Servings: 3
+  Nutrition per serving (estimate): 333.8 kcal, 43.5 g protein, 10.9 g carbohydrates, 12.2 g fat
+  Ingredients: ...   Directions: ...
+```
+
+The second list shows a known weakness of the data, not of the agents: a lasagna and a
+ravioli dish are flagged low-carb because the dataset's ingredient names for them leave
+the pasta out (see [Known limitations](#known-limitations)).
+
+### Not in this change
+
+The assistant answers in English only, has no memory between sessions, does not
+generate an image, and is not asked to answer comparison questions ("how does the first
+compare to the second?"). Each of these is a later change.
+
 ## Tests
 
 ```bash
 .venv/bin/pytest
 ```
 
-There are 98 tests, one or more per scenario in the specs.
+There are 208 tests, one or more per scenario in the specs. A plain `pytest` runs 202
+of them and spends nothing.
 
-- **79 need no dataset.** The pipeline tests run on a small fixture: 1,000 sampled rows
-  plus 15 hand-written rows that cover every cleaning scenario. They include a full
-  pipeline run on the fixture and a check that two runs give an identical catalog. The
-  MCP tool tests call the server through FastMCP's in-memory client against a small
-  index built from the same fixture, and one test starts the real command as a child
-  process and checks that only protocol messages reach standard output.
+- **183 need no dataset and no API key.**
+  - The pipeline tests run on a small fixture: 1,000 sampled rows plus 15 hand-written
+    rows that cover every cleaning scenario. They include a full pipeline run on the
+    fixture and a check that two runs give an identical catalog.
+  - The MCP tool tests call the server through FastMCP's in-memory client against a
+    small index built from the same fixture. One test starts the real command as a
+    child process and checks that only protocol messages reach standard output.
+  - The agent tests replace the model with a scripted one that returns prepared replies
+    and tool calls in order, so they cost nothing and always give the same result. The
+    search agent's tools are real (the small index); the orchestrator is tested with a
+    stand-in for the search agent, and once joined to the real one.
 - **19 are marked `full_data`:** they check the real catalog and index (required fields,
   demo coverage, English and Spanish queries, filters, lookup by id, search time under
   300 ms), and the MCP server on the real index (started over stdio, Spanish query,
   median tool search time under 500 ms). They are skipped when `data/` has not been
   built.
+- **6 are marked `live`:** they call the real models through OpenRouter and spend
+  credit, so they are skipped unless asked for. They cover the demo request for the
+  search agent, the demo conversation (request, refinement, choice) and four
+  understanding checks.
+
+To run the live tests, with `OPENROUTER_API_KEY` in `.env`:
+
+```bash
+.venv/bin/pytest --live -m live -s
+```
 
 To run only the tests that don't load the embedding model:
 
@@ -291,6 +439,16 @@ openspec/
   specs/                       Current specs: recipe-catalog, recipe-search, recipes-mcp
   changes/                     Changes in progress
   changes/archive/             Finished changes: proposal, design, tasks, specs
+src/tastyai/agents/
+  orchestrator.py              The orchestrator: one turn as a graph, the conversation state
+  search_agent.py              The search agent: the loop of model and tools
+  checks.py                    Code that checks what the search agent's model proposes
+  records.py                   Preferences, brief, result and state records
+  render.py                    Replies written by code: suggestions, the full recipe
+  prompts.py                   The system prompts
+  llm.py                       OpenRouter setup; every model call, counted and logged
+  tools.py                     The connection to the recipes MCP server
+  cli.py                       The tastyai-chat command
 src/tastyai/recipes_mcp/
   server.py                    The MCP server and its three tools
   models.py                    The result records and the comparison rules
@@ -325,6 +483,9 @@ its design decisions with the alternatives that were rejected, and its task list
 |---|---|---|
 | `2026-12-15-add-recipe-data-pipeline` | D1 to D15 | 50 |
 | `2026-12-16-add-recipes-mcp-server` | D1 to D10 | 34 |
+
+The change in progress, `openspec/changes/add-conversation-agents/`, has decisions D1 to
+D16 and 56 tasks.
 
 The requirements and their scenarios live in `openspec/specs/`.
 

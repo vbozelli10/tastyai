@@ -1,0 +1,108 @@
+"""Replies written by code (design D10).
+
+Every recipe fact a person reads (title, time, servings, nutrition, ingredients,
+directions) is copied here from a tool result. The model only writes the
+sentences around them.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from tastyai.agents.records import LoosenedLimit, Preferences, RecommendedRecipe, SearchResult
+
+DEFAULT_OPENING = "Here are some options from the catalog:"
+DEFAULT_CLOSING = "Would you like the full recipe for one of them, or should I look for something different?"
+SEARCH_FAILED = "Sorry, I can't search recipes right now. Please try again in a moment."
+MODEL_FAILED = "Sorry, I'm having trouble answering right now. Please send your message again."
+REPHRASE = "Sorry, I didn't understand that. Could you say it another way?"
+WHICH_RECIPE = "Which of the recipes would you like? Tell me its name or its number in the list."
+RECIPE_UNAVAILABLE = "Sorry, I couldn't load that recipe right now. Please try again in a moment."
+FALLBACK_ANSWER = "I can help you find a meal to cook. What are you in the mood for?"
+GREETING = (
+    "Hi, I'm TastyAI. Tell me what you feel like eating, and anything that matters: "
+    "time, diet, ingredients to avoid."
+)
+
+
+def _number(value: float) -> str:
+    """A value as the catalog holds it, without a trailing .0"""
+    return f"{round(float(value), 1):g}"
+
+
+def nutrition_short(recipe: RecommendedRecipe) -> str:
+    if not recipe.nutrition_known or recipe.kcal is None or recipe.carbs_g is None:
+        return "nutrition not available"
+    return f"{_number(recipe.kcal)} kcal and {_number(recipe.carbs_g)} g carbs per serving"
+
+
+def suggestion_line(position: int, recipe: RecommendedRecipe) -> str:
+    return (
+        f"{position}. {recipe.title} - {recipe.total_minutes} min, {nutrition_short(recipe)}. {recipe.reason}"
+    )
+
+
+_LOOSENED = {
+    "max_total_minutes": "I found nothing within {asked} minutes, so these suggestions take up to {used} minutes.",
+    "max_carbs_g": (
+        "I found nothing with {asked} g of carbohydrates or less per serving, so these suggestions have up to {used} g."
+    ),
+    "max_kcal": "I found nothing with {asked} kcal or less per serving, so these suggestions have up to {used} kcal.",
+}
+
+
+def loosened_note(loosened: list[LoosenedLimit]) -> str:
+    return " ".join(
+        _LOOSENED[item.limit].format(asked=_number(item.asked), used=_number(item.used)) for item in loosened
+    )
+
+
+def suggestions_reply(opening: str, result: SearchResult, closing: str) -> str:
+    parts = [opening.strip() or DEFAULT_OPENING]
+    if result.loosened:
+        parts.append(loosened_note(result.loosened))
+    parts.append("\n".join(suggestion_line(i, recipe) for i, recipe in enumerate(result.recipes, start=1)))
+    parts.append(closing.strip() or DEFAULT_CLOSING)
+    return "\n\n".join(parts)
+
+
+def nothing_found_reply(preferences: Preferences) -> str:
+    """No recipe fits: say so, and name one condition the person could relax."""
+    if preferences.max_total_minutes is not None:
+        hint = f"You could allow more than {preferences.max_total_minutes} minutes."
+    elif preferences.max_carbs_g is not None:
+        hint = f"You could allow more than {_number(preferences.max_carbs_g)} g of carbohydrates per serving."
+    elif preferences.max_kcal is not None:
+        hint = f"You could allow more than {_number(preferences.max_kcal)} kcal per serving."
+    elif preferences.avoid_ingredients:
+        hint = f"You could allow one of the ingredients you asked to avoid ({', '.join(preferences.avoid_ingredients)})."
+    elif preferences.low_carb or preferences.vegetarian or preferences.dairy_free:
+        hint = "You could drop one of the diet restrictions."
+    else:
+        hint = "You could describe the dish in a different way."
+    return f"I couldn't find a recipe in the catalog that fits all of that. {hint}"
+
+
+def full_recipe(record: dict[str, Any]) -> str:
+    """The chosen recipe, complete, from the record `get_recipe` returned."""
+    lines = [
+        record["title"],
+        "",
+        f"Total time: {record['total_minutes']} min",
+        f"Servings: {record['servings']}",
+    ]
+    if record.get("nutrition_known") and record.get("kcal") is not None:
+        lines.append(
+            "Nutrition per serving (estimate): "
+            f"{_number(record['kcal'])} kcal, {_number(record['protein_g'])} g protein, "
+            f"{_number(record['carbs_g'])} g carbohydrates, {_number(record['fat_g'])} g fat"
+        )
+    else:
+        lines.append("Nutrition: not available for this recipe.")
+    lines += ["", "Ingredients:"]
+    lines += [f"- {ingredient}" for ingredient in record.get("ingredients", [])]
+    lines += ["", "Directions:"]
+    lines += [f"{i}. {step}" for i, step in enumerate(record.get("directions", []), start=1)]
+    if record.get("link"):
+        lines += ["", f"Source: {record['link']}"]
+    return "\n".join(lines)
