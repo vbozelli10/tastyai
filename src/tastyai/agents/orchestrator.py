@@ -2,13 +2,15 @@
 
 One turn is a small graph with a fixed shape:
 
-    understand --> respond            answer, ask, decline (and failures)
-               \\-> search            one run of the search agent, then the suggestions
-               \\-> present           the chosen recipe, written out in full
-               \\-> compare           a question about recipes already shown
+    understand --> respond  --\\           answer, ask, decline (and failures)
+               \\-> search  ---> localize   one run of the search agent, then the suggestions
+               \\-> present --/            the chosen recipe, written out in full
+               \\-> compare -/             a question about recipes already shown
 
 The first step is one model call with structured output. What follows is decided
 by code from its `action`, so a turn has a known maximum number of model calls.
+The last step, `localize`, translates a reply that code wrote when the conversation
+is not in English, and ends the turn (add-language-detection, design D5).
 """
 
 from __future__ import annotations
@@ -24,7 +26,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
-from tastyai.agents import comparison, prompts, render
+from tastyai.agents import comparison, language, prompts, render
 from tastyai.agents.llm import (
     BudgetExceeded,
     CallCounter,
@@ -66,6 +68,10 @@ class Turn:
     result: SearchResult | None = None
     compared: tuple[str, ...] = ()  # the ids whose values a comparison reply gives
     aspect: str = ""  # what a comparison question was about
+    language: str = S.DEFAULT_LANGUAGE  # the conversation language after this message
+    translated: bool = False  # the reply is a translation of what code wrote
+    translation_calls: int = 0  # counted apart from model_calls
+    english_reply: str = ""  # what code wrote, before translation; empty when the model wrote the reply
 
 
 def _recipe_line(recipe: dict[str, Any], position: int | None) -> str:
@@ -85,11 +91,19 @@ def state_summary(state: ConversationState) -> str:
     shown = state.get("shown", [])
     latest = state.get("last_suggested", [])
     by_id = {r["id"]: r for r in shown}
-    lines = ["Preferences so far:", json.dumps(state.get("preferences") or Preferences().model_dump())]
+    lines = [f"Conversation language: {state.get('language') or S.DEFAULT_LANGUAGE}", ""]
+    lines += ["Preferences so far:", json.dumps(state.get("preferences") or Preferences().model_dump())]
     lines.append("")
     if latest:
         lines.append("Latest suggestions, in the order shown:")
         lines += [_recipe_line(by_id[i], n) for n, i in enumerate(latest, start=1) if i in by_id]
+        times = [
+            by_id[i]["total_minutes"]
+            for i in latest
+            if i in by_id and by_id[i].get("time_known") and by_id[i].get("total_minutes") is not None
+        ]
+        if times:  # worked out by code, so "something quicker" does not depend on the model finding it
+            lines.append(f"Fastest of the latest suggestions: {min(times)} min")
     earlier = [r for r in shown if r["id"] not in latest]
     if earlier:
         lines.append("Recipes shown earlier:")
@@ -122,10 +136,12 @@ class Conversation:
         *,
         session_id: str | None = None,
         on_event: Callable[[str], None] | None = None,
+        translator: Any | None = None,
     ):
         self.search = search
         self.tools = tools
         self.on_event = on_event
+        self.translator = translator or model  # without one, the orchestrator's model translates (D8)
         self.understand_model = bind_record(
             model, Understanding, "understand", "Record what this message needs and the updated preferences."
         )
@@ -144,10 +160,12 @@ class Conversation:
         graph.add_node("search", self._search)
         graph.add_node("present", self._present)
         graph.add_node("compare", self._compare)
+        graph.add_node("localize", self._localize)
         graph.add_edge(START, "understand")
         graph.add_conditional_edges("understand", self._route, {node: node for node in TURN_STEPS})
         for node in TURN_STEPS:
-            graph.add_edge(node, END)
+            graph.add_edge(node, "localize")
+        graph.add_edge("localize", END)
         return graph.compile(checkpointer=InMemorySaver())
 
     @staticmethod
@@ -155,14 +173,18 @@ class Conversation:
         return state["action"] if state["action"] in ("search", "present", "compare") else "respond"
 
     @staticmethod
-    def _close(state: ConversationState, reply: str) -> dict[str, Any]:
-        """End the turn: the reply, and both messages added to the history."""
+    def _close(state: ConversationState, reply: str, keep: Any = (), written: Any = ()) -> dict[str, Any]:
+        """A reply that code wrote, in English, with the titles and links a translation must keep.
+
+        `written` holds the opening and closing when the model wrote them: it is asked for
+        English, and writes them in the person's language often enough that they may stay.
+        The `localize` step sends the reply, translated when the conversation is in another language.
+        """
         return {
             "reply": reply,
-            "messages": [
-                {"role": "user", "content": state["user_message"]},
-                {"role": "assistant", "content": reply},
-            ],
+            "reply_by_code": True,
+            "keep": [phrase for phrase in keep if phrase],
+            "written": [sentence for sentence in written if sentence and sentence.strip() not in render.FIXED_SENTENCES],
         }
 
     # ------------------------------------------------------------------ steps
@@ -182,16 +204,18 @@ class Conversation:
                 label="orchestrator-understand",
                 counter=counter,
             )
-        except StructuredOutputError:
-            return {"action": "rephrase", "reply": render.REPHRASE, "model_calls": counter.used}
+        except StructuredOutputError:  # the conversation language stays as it was (D2)
+            return {"action": "rephrase", "model_calls": counter.used, **self._close(state, render.REPHRASE)}
         except (ModelCallError, BudgetExceeded):
-            return {"action": "error", "reply": render.MODEL_FAILED, "model_calls": counter.used}
+            return {"action": "error", "model_calls": counter.used, **self._close(state, render.MODEL_FAILED)}
 
         update: dict[str, Any] = {
             "action": understanding.action,
             "preferences": understanding.preferences.model_dump(),
             "reply": understanding.reply.strip(),
+            "reply_by_code": False,  # the model wrote it, in the person's language (D4)
             "model_calls": counter.used,
+            "language": language.conversation_language(state.get("language"), understanding.language),
         }
         if understanding.action == "compare":
             # A comparison must not change the next search: the preferences returned are ignored (D8).
@@ -207,13 +231,14 @@ class Conversation:
             if understanding.chosen_id in shown_ids:
                 update["pending_choice"] = understanding.chosen_id
             else:  # only a recipe that was shown can be chosen
-                update.update(action="ask", reply=render.WHICH_RECIPE)
+                update.update(action="ask", **self._close(state, render.WHICH_RECIPE))
         elif understanding.action != "search" and not update["reply"]:
-            update["reply"] = render.FALLBACK_ANSWER
+            update.update(self._close(state, render.FALLBACK_ANSWER))
         return update
 
     async def _respond(self, state: ConversationState) -> dict[str, Any]:
-        return self._close(state, state["reply"])
+        """Answer, ask, decline and failures: the understand step already holds the reply."""
+        return {"reply": state["reply"]}
 
     async def _search(self, state: ConversationState) -> dict[str, Any]:
         preferences = Preferences.model_validate(state["preferences"])
@@ -232,14 +257,17 @@ class Conversation:
             "result": result.model_dump(),
             "search_runs": state.get("search_runs", 0) + 1,
         }
+        keep: list[str] = []
+        written: tuple[str, ...] = ()
         if result.outcome == "failed":
             reply = render.SEARCH_FAILED
         elif not result.recipes:
             reply = render.nothing_found_reply(preferences)
         else:
+            keep = [r.title for r in result.recipes]
             counter = CallCounter(limit=S.ORCHESTRATOR_MAX_MODEL_CALLS, used=state.get("model_calls", 0))
-            opening, closing = await self._sentences(state, result, counter)
-            reply = render.suggestions_reply(opening, result, closing)
+            written = await self._sentences(state, result, counter)
+            reply = render.suggestions_reply(written[0], result, written[1])
             known = {r["id"] for r in shown}
             shown += [
                 RecipeFacts.model_validate(r.model_dump()).model_dump()
@@ -249,7 +277,7 @@ class Conversation:
             update.update(
                 shown=shown, last_suggested=[r.id for r in result.recipes], model_calls=counter.used
             )
-        return {**update, **self._close(state, reply)}
+        return {**update, **self._close(state, reply, keep, written)}
 
     async def _sentences(
         self, state: ConversationState, result: SearchResult, counter: CallCounter
@@ -260,7 +288,8 @@ class Conversation:
             SystemMessage(prompts.REPLY_SYSTEM),
             HumanMessage(
                 f"The person wrote: {state['user_message']}\n\n"
-                f"{len(result.recipes)} recipes were found and will be listed.{note}"
+                f"{len(result.recipes)} recipes were found and will be listed.{note}\n\n"
+                "Write both sentences in English."
             ),
         ]
         try:
@@ -308,7 +337,8 @@ class Conversation:
         counter = CallCounter(limit=S.COMPARISON_MAX_MODEL_CALLS, used=state.get("model_calls", 0))
         opening, closing = await self._comparison_sentences(state, body, counter)
         reply = render.comparison_reply(opening, body, closing)
-        return {"compared": ids, "model_calls": counter.used, **self._close(state, reply)}
+        titles = [r["title"] for r in state.get("shown", []) if r["id"] in ids]
+        return {"compared": ids, "model_calls": counter.used, **self._close(state, reply, titles, (opening, closing))}
 
     async def _comparison_sentences(
         self, state: ConversationState, body: str, counter: CallCounter
@@ -322,7 +352,8 @@ class Conversation:
             HumanMessage(
                 f"The person wrote: {state['user_message']}\n\n"
                 f"Their preferences: {json.dumps(state.get('preferences') or Preferences().model_dump())}\n\n"
-                f"The comparison that will be shown between your two sentences:\n{body}"
+                f"The comparison that will be shown between your two sentences:\n{body}\n\n"
+                "Write both sentences in English."
             ),
         ]
         try:
@@ -350,7 +381,33 @@ class Conversation:
             record = None
         if record is None:
             return self._close(state, render.RECIPE_UNAVAILABLE)
-        return {"chosen_id": recipe_id, **self._close(state, render.full_recipe(record))}
+        keep = [record.get("title"), record.get("link")]
+        return {"chosen_id": recipe_id, **self._close(state, render.full_recipe(record), keep)}
+
+    async def _localize(self, state: ConversationState) -> dict[str, Any]:
+        """End the turn: translate a reply that code wrote, then add both messages to the history (D5).
+
+        No model call in English, for a reply the model wrote itself, or after a turn in
+        which the model could not be reached.
+        """
+        reply = state["reply"]
+        by_code = bool(state.get("reply_by_code"))
+        update: dict[str, Any] = {"english_reply": reply if by_code else "", "translated": False, "translation_calls": 0}
+        current = state.get("language") or S.DEFAULT_LANGUAGE
+        if by_code and current != S.DEFAULT_LANGUAGE and state.get("action") != "error":
+            result = await language.translate(
+                self.translator, reply, current, state.get("keep") or [], state.get("written") or []
+            )
+            reply = result.text
+            update.update(translated=result.translated, translation_calls=result.calls)
+        return {
+            **update,
+            "reply": reply,
+            "messages": [
+                {"role": "user", "content": state["user_message"]},
+                {"role": "assistant", "content": reply},  # what the person read (D10)
+            ],
+        }
 
     # ------------------------------------------------------------------ use
 
@@ -369,6 +426,12 @@ class Conversation:
             "result": None,
             "model_calls": 0,
             "search_runs": 0,
+            "reply_by_code": False,
+            "keep": [],
+            "written": [],
+            "english_reply": "",
+            "translated": False,
+            "translation_calls": 0,
         }
         values = await self.graph.ainvoke(turn_input, self.config)
         return Turn(
@@ -380,9 +443,13 @@ class Conversation:
             result=SearchResult.model_validate(values["result"]) if values.get("result") else None,
             compared=tuple(values.get("compared") or ()),
             aspect=values.get("aspect") or "",
+            language=values.get("language") or S.DEFAULT_LANGUAGE,
+            translated=bool(values.get("translated")),
+            translation_calls=values.get("translation_calls") or 0,
+            english_reply=values.get("english_reply") or "",
         )
 
     async def state(self) -> dict[str, Any]:
-        """The conversation state: messages, preferences, recipes shown and the recipe chosen."""
+        """The conversation state: messages, preferences, recipes shown, the recipe chosen and the language."""
         snapshot = await self.graph.aget_state(self.config)
         return {**new_state(), **snapshot.values}

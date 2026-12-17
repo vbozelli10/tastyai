@@ -15,11 +15,15 @@ from tastyai.agents import render
 from tastyai.agents.records import Preferences, RecommendedRecipe, SearchBrief, SearchResult
 from tastyai.agents.search_agent import SearchAgent
 from tastyai.agents.tools import open_recipe_tools
-from tests.scripted import run
+from tastyai.agents import language
+from tests.scripted import guess_language, run
 
 pytestmark = pytest.mark.live
 
 USAGE = re.compile(r"model call (\S+): model=(\S+) input_tokens=(\d+) output_tokens=(\d+)")
+SECONDS = re.compile(r"model call (\S+): .* output_tokens=(\d+) seconds=([\d.]+)")
+# anthropic/claude-haiku-5.5 on OpenRouter, US dollars per million tokens: the default model of every agent.
+PRICE_IN, PRICE_OUT = 0.10, 0.50
 
 
 @pytest.fixture
@@ -37,9 +41,21 @@ def usage(caplog, request):
         entry[1] += int(tokens_in)
         entry[2] += int(tokens_out)
     total_in, total_out = sum(e[1] for e in by_label.values()), sum(e[2] for e in by_label.values())
-    print(f"\n[usage] {request.node.name}: {len(calls)} model calls, {total_in} input tokens, {total_out} output tokens")
+    cost = (total_in * PRICE_IN + total_out * PRICE_OUT) / 1e6
+    print(
+        f"\n[usage] {request.node.name}: {len(calls)} model calls, {total_in} input tokens, "
+        f"{total_out} output tokens, ${cost:.4f}"
+    )
     for label, (count, tokens_in, tokens_out) in sorted(by_label.items()):
         print(f"[usage]   {label}: {count} calls, {tokens_in} in, {tokens_out} out")
+    timed = [(float(m[3]), int(m[2]), m[1]) for m in map(SECONDS.search, messages) if m]
+    translations = sorted(t for t in timed if t[2] == "orchestrator-translate")
+    if translations:  # add-language-detection task 8.9
+        seconds, tokens_out, _ = max(translations, key=lambda t: t[1])
+        print(
+            f"[usage]   translations: {len(translations)} calls, longest {tokens_out} output tokens in {seconds:.1f} s, "
+            f"slowest {translations[-1][0]:.1f} s"
+        )
     print(f"[usage]   models: {sorted({model for _, model, _, _ in calls})}")
 
 
@@ -69,6 +85,7 @@ def one_message(text):
         return turn, await conversation.state()
 
     turn, state = run(go())
+    print(f"\n[language] {turn.language} translated={turn.translated} translation_calls={turn.translation_calls}")
     return turn, state, search
 
 
@@ -140,6 +157,7 @@ def test_request_refinement_and_choice(full_paths, usage):
     assert "Ingredients:" in third.reply and "Directions:" in third.reply
     for turn in (first, second, third):
         assert turn.model_calls <= 3 and turn.search_runs <= 1
+        assert turn.language == "en" and turn.translation_calls == 0  # add-language-detection 8.8: English is untouched
 
 
 # ---------------------------------------------------------------- 13.3 understanding, with the real model
@@ -158,6 +176,7 @@ def test_greeting_live(usage):
     turn, _, search = one_message("hello")
     print(f"\n[reply] action={turn.action}: {turn.reply}")
     assert search.briefs == [] and turn.action == "answer" and turn.reply
+    assert turn.language == "en" and turn.translation_calls == 0
 
 
 def test_request_too_vague_to_search_live(usage):
@@ -165,6 +184,7 @@ def test_request_too_vague_to_search_live(usage):
     print(f"\n[reply] action={turn.action}: {turn.reply}")
     assert search.briefs == [] and turn.action == "ask"
     assert turn.reply.count("?") == 1  # one question
+    assert turn.language == "en" and turn.translation_calls == 0
 
 
 def test_unrelated_request_live(usage):
@@ -172,6 +192,7 @@ def test_unrelated_request_live(usage):
     print(f"\n[reply] action={turn.action}: {turn.reply}")
     assert search.briefs == [] and turn.action == "decline"
     assert re.search(r"meal|recipe|food|cook|eat", turn.reply.lower())
+    assert turn.language == "en" and turn.translation_calls == 0
 
 
 # ---------------------------------------------------------------- add-recipe-comparison 8.x
@@ -259,6 +280,8 @@ def test_comparison_in_the_conversation(full_paths, usage, caplog):
     if second.aspect == "prep_time":
         assert render.PREP_TIME_NOTE in second.reply
     assert second.model_calls <= 2
+    for turn in (first, second):
+        assert turn.language == "en" and turn.translation_calls == 0 and not turn.translated
     for key in ("preferences", "shown", "last_suggested", "chosen_id"):
         assert after[key] == before[key], key
 
@@ -271,6 +294,7 @@ def test_question_about_recipes_already_shown_live(full_paths, usage, caplog):
     assert set(turn.compared) == set(before["last_suggested"]) and len(turn.compared) == 3
     assert len(search.briefs) == 1 and turn.search_runs == 0  # no search for the follow-up
     assert turn.model_calls <= 2
+    assert turn.language == "en" and turn.translation_calls == 0
 
 
 @pytest.mark.full_data
@@ -283,3 +307,196 @@ def test_asking_for_a_different_option_live(full_paths, usage, caplog):
     assert len(search.briefs) == 2
     lowest_shown = min(r["carbs_g"] for r in before["shown"] if r["nutrition_known"])
     assert search.briefs[1].max_carbs_g is not None and search.briefs[1].max_carbs_g < lowest_shown
+    assert turn.language == "en" and turn.translation_calls == 0
+
+
+# ---------------------------------------------------------------- add-language-detection 8.x
+
+
+def report(number, turn):
+    """One turn of a conversation in another language, with what the translation step did (task 8.9)."""
+    print(
+        f"\n[turn {number}] action={turn.action} language={turn.language} translated={turn.translated} "
+        f"translation_calls={turn.translation_calls} model_calls={turn.model_calls} search_runs={turn.search_runs}"
+    )
+    print(turn.reply)
+
+
+def translation_summary(turns):
+    by_code = [t for t in turns if t.english_reply]
+    second_try = sum(1 for t in by_code if t.translated and t.translation_calls == 2)
+    fell_back = sum(1 for t in by_code if t.language != "en" and not t.translated)
+    print(
+        f"\n[translation] {len(by_code)} replies written by code, {sum(t.translated for t in by_code)} translated, "
+        f"{second_try} needed the second try, {fell_back} fell back to English"
+    )
+
+
+def same_numbers(turn):
+    """Line by line, the reply holds the numbers of the English reply code wrote from the tool results.
+
+    The model is asked to write its two sentences in English and does not always do so: both ways must end well.
+    """
+    before, after = language.lines(turn.english_reply), language.lines(turn.reply)
+    if turn.action in ("search", "compare"):  # the opening and the closing the model wrote
+        print(f"[sentences] written in {guess_language(before[0]) or '?'} and {guess_language(before[-1]) or '?'}")
+        for line in (after[0], after[-1]):  # whichever language they were written in, the person reads their own
+            assert guess_language(line) in (turn.language, ""), line
+    return [language.numbers(line) for line in language.lines(turn.reply)] == [
+        language.numbers(line) for line in language.lines(turn.english_reply)
+    ]
+
+
+@pytest.mark.full_data
+@pytest.mark.slow
+def test_demo_conversation_in_spanish(full_paths, usage):
+    """Scenario "Request, refinement and choice in Spanish", with a question about one recipe named by its title."""
+
+    async def go():
+        models = make_models()
+        async with open_recipe_tools(full_paths) as tools:
+            agent = await SearchAgent.create(models.search, tools)
+            conversation = Conversation(models.orchestrator, agent.run, tools, translator=models.translator)
+            first = await conversation.send("Hola, busco una cena italiana baja en carbohidratos.")
+            after_first = await conversation.state()
+            second = await conversation.send("Se ven bien, pero no tengo mucho tiempo. ¿Tienes algo más rápido?")
+            after_second = await conversation.state()
+            asked_about = next(r for r in after_second["shown"] if r["id"] == after_second["last_suggested"][0])
+            third = await conversation.send(f"¿Cuántas calorías tiene {asked_about['title']}?")
+            fourth = await conversation.send("Me quedo con la segunda.")
+            final = await conversation.state()
+            chosen = await tools.get_recipe(final["chosen_id"]) if final["chosen_id"] else None
+            return (first, second, third, fourth), after_first, after_second, final, asked_about, chosen
+
+    turns, after_first, after_second, final, asked_about, chosen = run(go())
+    first, second, third, fourth = turns
+    for number, turn in enumerate(turns, start=1):
+        report(number, turn)
+    translation_summary(turns)
+    print(f"[brief 1] {first.brief.model_dump()}\n[brief 2] {second.brief.model_dump()}")
+
+    # The conversation is in Spanish from the first message, and stays so when a message holds an English title (8.3).
+    assert [t.language for t in turns] == ["es"] * 4 and final["language"] == "es"
+    for turn in turns:
+        assert turn.translation_calls <= 2 and turn.model_calls <= 3 and turn.search_runs <= 1
+        assert turn.translated and guess_language(turn.reply) == "es", turn.reply[:200]
+        assert same_numbers(turn)  # every value equals the one code wrote from the catalog
+
+    assert first.action == "search" and 2 <= len(first.result.recipes) <= 3
+    assert all(r.low_carb for r in first.result.recipes) and first.brief.low_carb is True
+    assert first.brief.description.isascii() and "italian" in first.brief.description.lower()  # preferences in English
+    for position, recipe in enumerate(first.result.recipes, start=1):  # catalog titles and values, in order
+        line = next(line for line in first.reply.splitlines() if line.startswith(f"{position}. "))
+        assert line.startswith(f"{position}. {recipe.title} - ")
+        if recipe.time_known:
+            assert str(recipe.total_minutes) in language.numbers(line)
+        if recipe.nutrition_known:
+            assert render.number(recipe.kcal) in language.numbers(line) and render.number(recipe.carbs_g) in language.numbers(line)
+
+    assert second.action == "search" and second.result.recipes and second.brief.max_total_minutes is not None
+    assert all(r.time_known for r in second.result.recipes) and second.brief.low_carb is True
+    known_first = [r["total_minutes"] for r in after_first["shown"] if r["time_known"]]
+    if known_first:
+        assert min(r.total_minutes for r in second.result.recipes) < min(known_first)  # something quicker
+
+    assert third.action == "compare" and third.search_runs == 0  # answered without a search
+    assert third.compared == (asked_about["id"],) and asked_about["title"] in third.reply
+    if asked_about["nutrition_known"]:
+        assert render.number(asked_about["kcal"]) in language.numbers(third.reply.replace(asked_about["title"], ""))
+
+    assert fourth.action == "present" and final["chosen_id"] == after_second["last_suggested"][1]  # the second
+    lines = fourth.reply.splitlines()
+    assert lines[0] == chosen["title"] and chosen["link"] in fourth.reply
+    assert sum(1 for line in lines if line.startswith("- ")) == len(chosen["ingredients"])
+    assert sum(1 for line in lines if re.match(r"\d+\. ", line)) == len(chosen["directions"])
+    assert "Ingredients:" not in fourth.reply and "Directions:" not in fourth.reply  # the labels are translated
+
+
+@pytest.mark.full_data
+@pytest.mark.slow
+def test_ingredient_to_avoid_in_portuguese(full_paths, usage):
+    """Scenario "Ingredient to avoid in Portuguese": the word reaches the search in English, so the check works."""
+
+    async def go():
+        models = make_models()
+        async with open_recipe_tools(full_paths) as tools:
+            agent = await SearchAgent.create(models.search, tools)
+            conversation = Conversation(models.orchestrator, agent.run, tools, translator=models.translator)
+            turn = await conversation.send("Quero um jantar vegetariano, sem cogumelos.")
+            records = [await tools.get_recipe(r.id) for r in (turn.result.recipes if turn.result else [])]
+            return turn, records
+
+    turn, records = run(go())
+    report(1, turn)
+    translation_summary([turn])
+    print(f"[brief] {turn.brief.model_dump()}")
+    assert turn.language == "pt" and turn.action == "search"
+    assert turn.brief.vegetarian is True
+    assert any("mushroom" in word for word in turn.brief.avoid_ingredients), turn.brief.avoid_ingredients
+    assert not any("cogumelo" in word for word in turn.brief.avoid_ingredients)
+    assert records and all(r["vegetarian"] for r in records)
+    for record in records:  # no recipe suggested has mushrooms among its ingredients
+        assert "mushroom" not in " ".join(record["ingredients"]).lower(), record["title"]
+    assert turn.translated and guess_language(turn.reply) == "pt" and same_numbers(turn)
+
+
+@pytest.mark.full_data
+@pytest.mark.slow
+def test_changing_language_live(full_paths, usage):
+    """Scenario "Changing language with the real models": English first, then a follow-up in Spanish."""
+
+    async def go():
+        models = make_models()
+        async with open_recipe_tools(full_paths) as tools:
+            agent = await SearchAgent.create(models.search, tools)
+            conversation = Conversation(models.orchestrator, agent.run, tools, translator=models.translator)
+            first = await conversation.send("Hi, I'm looking for a low-carb Italian dinner.")
+            second = await conversation.send("¿Tienes algo más rápido?")
+            return first, second
+
+    first, second = run(go())
+    report(1, first)
+    report(2, second)
+    translation_summary([first, second])
+    assert first.language == "en" and first.translation_calls == 0 and guess_language(first.reply) == "en"
+    assert second.language == "es" and second.action == "search"
+    assert second.brief.low_carb is True and second.brief.max_total_minutes is not None  # the state was kept
+    assert second.translated and guess_language(second.reply) == "es" and same_numbers(second)
+
+
+def test_a_dish_name_keeps_english_live(usage):
+    """Scenario "A dish name with the real models"."""
+    turn, state, _ = one_message("I'd like spaghetti alla puttanesca tonight")
+    print(f"\n[reply] action={turn.action}: {turn.reply}")
+    assert turn.language == "en" and state["language"] == "en" and turn.translation_calls == 0
+
+
+def test_unrelated_request_in_spanish_live(usage):
+    turn, _, search = one_message("escríbeme una carta de presentación")
+    print(f"\n[reply] action={turn.action}: {turn.reply}")
+    assert search.briefs == [] and turn.action == "decline" and turn.language == "es"
+    assert guess_language(turn.reply) == "es" and turn.translation_calls == 0  # the model wrote it in Spanish itself
+
+
+def test_a_clarifying_question_in_spanish_live(usage):
+    turn, _, search = one_message("tengo hambre")
+    print(f"\n[reply] action={turn.action}: {turn.reply}")
+    assert search.briefs == [] and turn.action == "ask" and turn.language == "es"
+    assert guess_language(turn.reply) == "es" and turn.reply.count("?") == 1 and turn.translation_calls == 0
+
+
+def test_several_preferences_in_one_message_in_spanish_live(usage):
+    turn, state, search = one_message("algo italiano y bajo en carbohidratos para esta noche, tengo 30 minutos")
+    preferences = Preferences.model_validate(state["preferences"])
+    print(f"\n[understood] action={turn.action} preferences={preferences.model_dump()}")
+    print(turn.reply)
+    assert preferences.low_carb is True and preferences.max_total_minutes == 30
+    assert "italian" in preferences.description.lower() and "dinner" in preferences.description.lower()  # in English
+    assert turn.action == "search" and len(search.briefs) == 1 and turn.language == "es"
+
+
+def test_ingredient_to_avoid_in_spanish_live(usage):
+    turn, state, _ = one_message("sin champiñones, por favor")
+    preferences = Preferences.model_validate(state["preferences"])
+    print(f"\n[understood] action={turn.action} preferences={preferences.model_dump()}")
+    assert preferences.avoid_ingredients == ["mushrooms"] and turn.language == "es"

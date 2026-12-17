@@ -27,6 +27,8 @@ GREETING = (
 # Comparison questions (add-recipe-comparison, design D10)
 DEFAULT_COMPARISON_OPENING = "Here is what the catalog says:"
 DEFAULT_COMPARISON_CLOSING = "Would you like the full recipe for one of them, or should I look for something different?"
+# The sentences code falls back to: always English, so a translation must change them.
+FIXED_SENTENCES = frozenset({DEFAULT_OPENING, DEFAULT_CLOSING, DEFAULT_COMPARISON_OPENING, DEFAULT_COMPARISON_CLOSING})
 NOTHING_TO_COMPARE = (
     "I haven't suggested any recipes yet, so there is nothing to compare. "
     "Tell me what you feel like eating and I'll find some."

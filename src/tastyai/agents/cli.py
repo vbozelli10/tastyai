@@ -42,6 +42,7 @@ async def chat(
             models.orchestrator,
             agent.run,
             tools,
+            translator=models.translator,
             on_event=lambda event: write(SEARCHING_LINE) if event == SEARCHING else None,
         )
         write(f"\n{render.GREETING}\n{HOW_TO_END}")

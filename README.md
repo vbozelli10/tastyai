@@ -15,7 +15,8 @@ then archived.
 | Orchestrator and search agents, conversation in the terminal | Done |
 | Comparison questions about the recipes suggested | Done |
 | Total time marked unknown when the recipe does not state it | Done |
-| Language detection, recipe image, memory across sessions | Not started |
+| Language detection: the conversation is held in the person's language | Done, not archived yet |
+| Recipe image, memory across sessions | Not started |
 | Tracing and evaluation suite | Not started |
 | Chat interface | Not started |
 
@@ -25,7 +26,8 @@ This README documents the five changes built so far: `add-recipe-data-pipeline`
 `add-conversation-agents` (the two agents that hold a conversation and find recipes),
 `add-recipe-comparison` (questions about the recipes already suggested) and
 `fix-unreliable-total-time` (a recipe's time is a number only when its directions give
-one).
+one). A sixth, `add-language-detection` (the conversation is held in the language the
+person writes in), is built and still open under `openspec/changes/`.
 
 ## What the pipeline does
 
@@ -339,7 +341,7 @@ person ── message ──> ORCHESTRATOR ── brief ──> SEARCH AGENT ─
 | Job | Decide what each message needs, keep the conversation state, write the reply | Find the recipes that fit a brief |
 | Sees | The last 12 messages and the state: preferences, recipes shown, recipe chosen | Only the brief: a description, limits, diet restrictions, ingredients to avoid, ids to leave out |
 | Shape | Fixed: understand, then answer, search, present or compare | A loop: the model picks each step after reading the last result |
-| Limit per message | 3 model calls, 1 search | 8 steps |
+| Limit per message | 3 model calls, 1 search, and 2 more calls to translate the reply | 8 steps |
 
 ### Starting a conversation
 
@@ -365,6 +367,7 @@ message that says what is missing.
 | `OPENROUTER_API_KEY` | Required. Read from the environment or from `.env` in the current folder |
 | `TASTYAI_ORCHESTRATOR_MODEL` | Model of the orchestrator (default `anthropic/claude-haiku-5.5`) |
 | `TASTYAI_SEARCH_MODEL` | Model of the search agent (default `anthropic/claude-haiku-5.5`) |
+| `TASTYAI_TRANSLATION_MODEL` | Model that translates replies when the person does not write in English (default: the orchestrator's model) |
 
 ### What one message goes through
 
@@ -377,6 +380,9 @@ message that says what is missing.
    or a looser limit until it has enough, then submits recipe ids with a reason each.
 3. **Reply**: for suggestions, one more model call writes an opening and a closing
    sentence. Everything else in the reply is written by code.
+4. **Translate**, only when the person does not write in English and code wrote the
+   reply: one model call translates it, and code checks the result. See
+   [Languages](#languages).
 
 A follow-up such as "something quicker" is a new search: the understand step turns it
 into a time limit below the recipes already shown, every earlier preference still
@@ -432,6 +438,126 @@ A comparison changes nothing but the messages: the preferences, the recipes show
 the latest suggestions stay as they were, so "I'll take the first one" after a
 comparison still means the first suggestion.
 
+### Languages
+
+The assistant answers in the language the person writes in. Nothing is set up per
+language: it works for any language the model writes.
+
+```
+you> Hola, busco una cena italiana baja en carbohidratos.
+tastyai> ¡Qué gran elección: una cena italiana baja en carbohidratos puede seguir siendo rica y satisfactoria!
+  1. Chicken Parmesan (Low-Carb, Keto) - 42 min, 785.8 kcal y 13.3 g de carbohidratos por porción. ...
+  2. Chicken & Cabbage Alfredo-Low Carb - 18 min, 364.8 kcal y 7.1 g de carbohidratos por porción. ...
+  3. Chicken Broccoli Pizza (Low Carb) - 51 min, 844.1 kcal y 18.5 g de carbohidratos por porción. ...
+you> Se ven bien, pero no tengo mucho tiempo. ¿Tienes algo más rápido?
+tastyai> Por supuesto, aquí tienes algunas opciones más rápidas que aún se ven deliciosas.
+  1. Creamy Chicken, Bacon & Tomato Pasta - 13 min, 367.1 kcal y 7 g de carbohidratos por porción. ...
+  2. Mama Stella's Straciatella - 11 min, 204.7 kcal y 13.3 g de carbohidratos por porción. ...
+  3. Shortcut Fettucini Alfredo - 12 min, 788.9 kcal y 4 g de carbohidratos por porción. ...
+you> ¿Cuántas calorías tiene Creamy Chicken, Bacon & Tomato Pasta?
+tastyai> Como buscas una cena italiana rápida y baja en carbohidratos, ...
+  Creamy Chicken, Bacon & Tomato Pasta tiene 367.1 kcal por porción.
+you> Me quedo con la segunda.
+tastyai> Mama Stella's Straciatella
+  Tiempo total: 11 min   Porciones: 4
+  Ingredientes:
+  - 6 tazas de caldo de pollo
+  - 1/4 de taza de Parmesano rallado ...
+  Instrucciones:
+  1. Lleva el caldo a fuego lento en una cacerola mediana. ...
+  Fuente: www.foodnetwork.com/recipes/mama-stellas-straciatella-recipe.html
+```
+
+These are replies of the real models in a live test (shortened).
+
+**How the language is detected.** The understand step, which already reads every
+message, also returns the language of the message as a two-letter code (`es`, `pt`).
+No extra model call is made.
+
+- The conversation language is part of the state. It starts as English and follows the
+  person: a message in another language changes it, in either direction.
+- A message that shows no language ("2", "ok", only a recipe title) changes nothing.
+- A name does not count: "spaghetti alla puttanesca" in an English sentence is English.
+
+**What reaches the search.** The catalog is in English, so the preferences are always
+written in English, whatever the person writes. "Sem cogumelos" becomes the ingredient
+to avoid `mushrooms`, and the check on ingredients works as before.
+
+**What is translated.**
+
+| Reply | Written by | In another language |
+|---|---|---|
+| Greeting, clarifying question, declining | The model | The model writes it in the language. No extra call |
+| Suggestions, full recipe, comparison, fixed messages | Code, in English | One model call translates the whole reply, and code checks it |
+
+**What the check guarantees.** A translation is compared with the English reply line
+by line, and is sent only when all of this holds:
+
+- It has the same lines, so no recipe, ingredient or step is missing or added.
+- Each line has the same numbers. A decimal comma counts as a decimal point.
+- Each recipe title and link is there, letter for letter.
+- No line is still the English one. The two sentences the model wrote are the
+  exception: it sometimes writes them in the person's language already.
+
+When a translation fails, the model is asked once more with the failing lines named.
+When that fails too, the person gets the English reply, which is correct. A reply over
+6,000 characters (13 recipes of 30,000) is sent in English without trying.
+
+**What stays in English:**
+
+- **Recipe titles.** They are the names in the catalog, and the person uses them to
+  pick a recipe. The translated reason next to each one says what the dish is.
+- **Quantities and units.** 1/2 cup stays 1/2 cup and 350° stays 350°. A converted
+  number could not be checked against the catalog.
+- **The lines of the terminal command** (the greeting, "Searching recipes...").
+
+**Measured with the real models** (`anthropic/claude-haiku-5.5`, 2026-12-17):
+
+| Live test | Model calls | Input tokens | Output tokens | Cost |
+|---|---|---|---|---|
+| Demo conversation in Spanish, 4 messages (above) | 15 | 38,571 | 3,447 | $0.0056 |
+| Vegetarian dinner without mushrooms, in Portuguese | 8 | 45,324 | 1,787 | $0.0054 |
+| English request, then a follow-up in Spanish | 9 | 25,054 | 1,754 | $0.0034 |
+| Five checks of one message each | 7 | 18,942 | 1,059 | $0.0024 |
+| **All eight tests** | **39** | **127,891** | **8,047** | **$0.0168** |
+
+- **A translation costs about $0.0002 and takes 0.6 to 4 seconds.** The 8 translations of
+  that run took 5,214 input and 2,324 output tokens together. The longest was a full
+  recipe: 466 output tokens in 2.4 seconds. The longest in any run was a recipe with 16
+  ingredients: 896 output tokens in 3.8 seconds.
+- **In the last three runs, 20 replies were translated: 19 passed the check on the
+  first try, 1 on the second, none fell back to English.**
+- **A conversation in English pays nothing for this** except a longer prompt: about 500
+  more input tokens per orchestrator call ($0.00005). The nine earlier live tests still
+  pass, and each of their turns reports English and no translation call.
+
+**What the live runs changed.** Three things were found with the real models and not
+with the scripted one:
+
+- **A translation that was only half done.** One reply came back with the right lines,
+  numbers and title, and two of its three lines still in English. Another kept the
+  ingredients of a recipe in English. The rule "no line is still the English one" was
+  added for this, and the second try then fixed the recipe.
+- **Sentences in two languages.** The model wrote its opening and closing in Spanish
+  although the rest of the reply was English. It is now told to write them in English,
+  and since it does not always obey, the check lets those two sentences stay.
+- **"Algo más rápido" was not quick.** In Spanish the model set the time limit from the
+  first recipe shown (42 minutes, so 37) and not from the fastest (18, so 13). The state
+  given to the model now names the fastest time, worked out by code.
+
+**Limitations:**
+
+- **Code cannot tell whether a translation reads well,** or whether it is in the right
+  language when every line was changed. It checks facts, not wording.
+- **A harmless change fails the check.** "Dos" for "2", or "de 2 en 2" for "2 at a
+  time", changes the numbers of a line. The reply then falls back to English.
+- **Number words are not checked.** "Bake for twenty minutes" has no digit, so its
+  translation is not compared. 16% of the recipes have one in their directions.
+- **A short message in a mixed conversation can be read as another language.** The
+  conversation then changes language until the next clear message.
+- **An ingredient to avoid can stay in the person's language** when the model ignores
+  the rule. The check on ingredients then does not see it. Code cannot catch this.
+
 ### What the model decides and what code guarantees
 
 A model can ignore an instruction, so every rule that must always hold is code.
@@ -452,6 +578,10 @@ A model can ignore an instruction, so every rule that must always hold is code.
 | A time the catalog does not know is never shown | Code writes "time not stated"; the model sees "time unknown" and no number for that recipe |
 | A quicker option has a time that can be trusted | A search with a time limit returns only recipes with a known time, and the search agent's checks drop any other |
 | A comparison costs at most 2 model calls | When the first call needed a retry, the sentences call is skipped and fixed sentences are used |
+| A translated reply holds the same facts | Lines, numbers, titles and links are compared with the English reply; a translation that differs is not sent |
+| The language of the conversation | Kept in the state by code: an empty or invalid value from the model changes nothing |
+| A translation costs at most 2 model calls | Counted apart from the 3 calls of the turn, every attempt included |
+| "Something quicker" goes by the fastest recipe shown | Code works out that time and gives it to the model with the state |
 
 When something fails, the conversation continues: a failed model call is retried once
 and then answered with a short apology, output that does not match its record is sent
@@ -461,27 +591,28 @@ as such. The state is kept in every case.
 ### Measured with the real models
 
 The live tests ran on `anthropic/claude-haiku-5.5` ($0.10 per million input tokens,
-$0.50 per million output tokens on OpenRouter on 2026-12-16):
+$0.50 per million output tokens on OpenRouter on 2026-12-17). These are the nine tests
+in English; the eight in other languages are under [Languages](#languages).
 
 | Live test | Model calls | Input tokens | Output tokens | Cost |
 |---|---|---|---|---|
-| Search agent, demo request (1 search, then submit) | 2 | 7,364 | 446 | $0.0010 |
-| Demo conversation: request, "something quicker", choice | 9 | 27,387 | 1,536 | $0.0035 |
-| Four understanding checks (one call each) | 4 | 12,437 | 775 | $0.0016 |
-| Conversation with a comparison: request, comparison question | 6 | 16,085 | 976 | $0.0021 |
-| Comparing or searching: two follow-up questions | 7 | 16,221 | 1,027 | $0.0021 |
-| **All nine tests** | **28** | **79,494** | **4,760** | **$0.0103** |
+| Search agent, demo request (1 search, then submit) | 2 | 7,364 | 477 | $0.0010 |
+| Demo conversation: request, "something quicker", choice | 9 | 29,041 | 1,571 | $0.0037 |
+| Four understanding checks (one call each) | 4 | 14,453 | 866 | $0.0019 |
+| Conversation with a comparison: request, comparison question | 6 | 17,192 | 963 | $0.0022 |
+| Comparing or searching: two follow-up questions | 7 | 18,372 | 1,063 | $0.0024 |
+| **All nine tests** | **28** | **86,422** | **4,940** | **$0.0111** |
 
 | One turn | Model calls | Input tokens | Output tokens | Cost |
 |---|---|---|---|---|
-| Search turn (understand, two search agent steps, sentences) | 4 | 11,286 | 653 | $0.0015 |
-| Comparison turn (understand, sentences) | 2 | 4,799 | 323 | $0.0006 |
+| Search turn (understand, two search agent steps, sentences) | 4 | 11,870 | 780 | $0.0016 |
+| Comparison turn (understand, sentences) | 2 | 5,359 | 348 | $0.0007 |
 
 - **A comparison turn costs less than half a search turn**, because the search agent
   does not run.
-- **Every orchestrator call sends about 3,100 input tokens** even for "hello": the
+- **Every orchestrator call sends about 3,600 input tokens** even for "hello": the
   system prompt, the state and the record it must fill in. The comparison instructions
-  added about 700 of them.
+  added about 700 of them, and the language instructions about 500.
 - **Hidden reasoning is off** (`MODEL_REASONING_ENABLED` in `settings.py`). By default
   the model adds about 200 reasoning tokens to every call, and they count as output:
   that was enough to cut a reply off at the 500-token limit, which the first live run
@@ -524,8 +655,8 @@ What is still wrong in the list above is described under
 
 ### Not built yet
 
-The assistant answers in English only, has no memory between sessions and does not
-generate an image. Each of these is a later change.
+The assistant has no memory between sessions and does not generate an image. Each of
+these is a later change.
 
 ## Tests
 
@@ -533,10 +664,10 @@ generate an image. Each of these is a later change.
 .venv/bin/pytest
 ```
 
-There are 371 tests, one or more per scenario in the specs. A plain `pytest` runs 362
+There are 482 tests, one or more per scenario in the specs. A plain `pytest` runs 465
 of them and spends nothing.
 
-- **336 need no dataset and no API key.**
+- **439 need no dataset and no API key.**
   - The pipeline tests run on a small fixture: 1,000 sampled rows plus 15 hand-written
     rows that cover every cleaning scenario. They include a full pipeline run on the
     fixture and a check that two runs give an identical catalog.
@@ -553,17 +684,25 @@ of them and spends nothing.
   - The time tests check each duration form and each reason for "unknown" on direction
     text, then unknown time through the search, the three tools, the search agent's
     checks and the replies, with hand-written recipes that have no time.
+  - The language tests check the rule that keeps the conversation language and the
+    check on translations as pure functions, on hand-written English, Spanish and
+    Portuguese text. Whole turns run with the scripted model, which also stands in for
+    the translator: a good translation, one that changes a number, one that drops a
+    line, one left in English, one cut off, and no answer at all.
 - **26 are marked `full_data`:** they check the real catalog and index (required fields,
   demo coverage, the share of unknown time, the recipes that were wrongly quick, English
   and Spanish queries, filters, lookup by id, search time under 300 ms), and the MCP
   server on the real index (started over stdio, Spanish query,
   median tool search time under 500 ms). They are skipped when `data/` has not been
   built.
-- **9 are marked `live`:** they call the real models through OpenRouter and spend
-  credit (about one cent for all nine), so they are skipped unless asked for. They
-  cover the demo request for the search agent, the demo conversation (request,
-  refinement, choice), a conversation with a comparison question, four understanding
-  checks and two checks of the choice between comparing and searching.
+- **17 are marked `live`:** they call the real models through OpenRouter and spend
+  credit (about three cents for all of them), so they are skipped unless asked for.
+  - Nine are in English: the demo request for the search agent, the demo conversation
+    (request, refinement, choice), a conversation with a comparison question, four
+    understanding checks and two checks of the choice between comparing and searching.
+  - Eight are in other languages: the demo conversation in Spanish, an ingredient to
+    avoid in Portuguese, a change of language in the middle of a conversation, and five
+    checks of one message each.
 
 To run the live tests, with `OPENROUTER_API_KEY` in `.env`:
 
@@ -586,6 +725,7 @@ openspec/
   changes/archive/             Finished changes: proposal, design, tasks, specs
 src/tastyai/agents/
   orchestrator.py              The orchestrator: one turn as a graph, the conversation state
+  language.py                  The conversation language, the translation step and its check
   search_agent.py              The search agent: the loop of model and tools
   checks.py                    Code that checks what the search agent's model proposes
   records.py                   Preferences, brief, result and state records

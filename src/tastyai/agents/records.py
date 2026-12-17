@@ -165,6 +165,20 @@ class Understanding(BaseModel):
     other_aspect: str = Field(
         default="", description='For the aspect other: the thing asked about, in one or two words ("taste").'
     )
+    language: str = Field(
+        default="",
+        description=(
+            "The language the person's latest message is written in, as a two-letter ISO 639-1 code in "
+            'lowercase ("en", "es", "pt"). Empty when the message shows no language: a number, "ok", '
+            "or only the name of a dish or the title of a recipe."
+        ),
+    )
+
+    @field_validator("language", mode="before")
+    @classmethod
+    def _no_language(cls, value: Any) -> str:
+        """A model that leaves the field out writes null: that is "no language", not an invalid record."""
+        return value if isinstance(value, str) else ""
 
 
 class ReplyText(BaseModel):
@@ -185,6 +199,7 @@ class ConversationState(TypedDict, total=False):
     shown: list[dict[str, Any]]  # every recipe suggested so far, in the order shown
     last_suggested: list[str]  # ids of the most recent list of suggestions, in order
     chosen_id: str | None
+    language: str  # the conversation language, as a code ("en", "es"); add-language-detection D2
     # Reset at the start of each turn
     user_message: str
     action: str
@@ -198,6 +213,13 @@ class ConversationState(TypedDict, total=False):
     result: dict[str, Any] | None
     model_calls: int
     search_runs: int
+    # Language (add-language-detection, design D5, D10)
+    reply_by_code: bool  # code wrote the reply, so it is in English and may need translating
+    keep: list[str]  # recipe titles and links a translation must keep word for word
+    written: list[str]  # the sentences of the reply the model wrote: they may be in the language already
+    english_reply: str  # the reply as code wrote it, before any translation
+    translated: bool  # the reply sent is a translation
+    translation_calls: int
 
 
 def new_state() -> dict[str, Any]:
@@ -208,6 +230,7 @@ def new_state() -> dict[str, Any]:
         "shown": [],
         "last_suggested": [],
         "chosen_id": None,
+        "language": S.DEFAULT_LANGUAGE,
     }
 
 

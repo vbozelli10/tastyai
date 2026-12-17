@@ -101,6 +101,42 @@ def test_a_comparison_prints_no_searching_line(small_index):
 
 
 @pytest.mark.slow
+def test_a_conversation_in_spanish(small_index):
+    """add-language-detection tasks 7.1, 7.2: the command passes the translation model on, and its own lines stay English."""
+    from tests.test_orchestrator_language import spanish
+
+    paths = small_index["child"]
+    orchestrator = scripted(
+        understand("search", description="low-carb italian dinner", low_carb=True, language="es"),
+        reply_text("Good choice of dinner!", "Which one would you like?"),
+    )
+    search = scripted(call("search_recipes", query="low-carb italian dinner", low_carb=True), submit_found(3))
+    translator = scripted(spanish())
+    terminal = Terminal("una cena italiana baja en carbohidratos", "exit")
+    cli.main(
+        ["--data-dir", str(paths.data_dir)],
+        models=Models(orchestrator=orchestrator, search=search, translator=translator),
+        read=terminal.read,
+        write=terminal.write,
+    )
+    printed = terminal.printed
+    request = printed.index("you> una cena italiana baja en carbohidratos")
+    reply = printed[request + 2]
+    assert reply.startswith("\ntastyai> ¡Buena elección para la cena!") and reply.endswith("¿Cuál te gustaría?")
+    assert "kcal y" in reply and "g de carbohidratos por porción" in reply and "per serving" not in reply
+    assert len(translator.calls) == 1 and orchestrator.replies == []  # the third model translated
+    # 7.2: what the command prints itself is in English (design D11)
+    assert printed[0] == cli.STARTING and render.GREETING in printed[1]
+    assert printed[request + 1] == cli.SEARCHING_LINE == "Searching recipes..."
+    assert not server_running(paths)
+
+
+def test_models_without_a_translator_use_the_orchestrator_model():
+    """`Models` built without a third model, as before this change: the orchestrator's model translates."""
+    assert Models(orchestrator=scripted(), search=scripted()).translator is None
+
+
+@pytest.mark.slow
 def test_end_of_input_ends_the_conversation(small_index):
     paths = small_index["child"]
     terminal = Terminal()  # nothing typed: end of input straight away

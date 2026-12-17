@@ -74,17 +74,37 @@ def submit(*recipes: tuple[str, str]) -> AIMessage:
     return call("submit", recipes=[{"id": i, "reason": why} for i, why in recipes])
 
 
-def understand(action: str, reply: str = "", chosen_id: str | None = None, **preferences: Any) -> AIMessage:
-    """The orchestrator's first step."""
-    return call("understand", action=action, preferences=preferences, chosen_id=chosen_id, reply=reply)
+def _language(language: str | None) -> dict[str, Any]:
+    """The language field of an understanding; left out when a test does not give one, as an older model reply would."""
+    return {} if language is None else {"language": language}
 
 
-def compare(ids: Any = (), aspect: str = "all", other_aspect: str = "", **preferences: Any) -> AIMessage:
+def understand(
+    action: str, reply: str = "", chosen_id: str | None = None, language: str | None = None, **preferences: Any
+) -> AIMessage:
+    """The orchestrator's first step. `language`: the code the model reports for the message ("es"), "" for none."""
+    return call(
+        "understand", action=action, preferences=preferences, chosen_id=chosen_id, reply=reply, **_language(language)
+    )
+
+
+def compare(
+    ids: Any = (), aspect: str = "all", other_aspect: str = "", language: str | None = None, **preferences: Any
+) -> AIMessage:
     """The orchestrator's first step, for a question about recipes already shown."""
     return call(
         "understand", action="compare", preferences=preferences, reply="",
-        compare_ids=list(ids), aspect=aspect, other_aspect=other_aspect,
+        compare_ids=list(ids), aspect=aspect, other_aspect=other_aspect, **_language(language),
     )  # fmt: skip
+
+
+def translation(content: str, cut_off: bool = False) -> AIMessage:
+    """The translator's reply: plain text. `cut_off`: it stopped at the output limit."""
+    return AIMessage(
+        content=content,
+        usage_metadata=dict(USAGE),
+        response_metadata={"model_name": "scripted-model", "finish_reason": "length" if cut_off else "stop"},
+    )
 
 
 def latest(messages: list[BaseMessage]) -> list[str]:
@@ -126,6 +146,27 @@ def found_ids(messages: list[BaseMessage]) -> list[str]:
 def submit_found(count: int = 5, reason: str = "Fits the request."):
     """A reply that submits the first recipes of the latest search result."""
     return lambda messages: submit(*[(i, reason) for i in found_ids(messages)[:count]])
+
+
+# Common words that belong to one of the three languages only (add-language-detection task 8.1).
+LANGUAGE_WORDS = {
+    "en": {"the", "and", "with", "of", "is", "you", "this", "would", "like", "for", "it", "are", "have", "can", "your"},
+    "es": {"el", "la", "los", "las", "y", "con", "una", "un", "del", "en", "es", "te", "tu", "qué", "cuál", "más", "pero", "aquí"},
+    "pt": {"os", "e", "com", "uma", "um", "do", "da", "é", "você", "não", "em", "mais", "seu", "sua", "qual", "ou"},
+}
+
+
+def guess_language(reply: str) -> str:
+    """Which of English, Spanish and Portuguese a reply is written in, by its common words; "" when none is found.
+
+    Enough to tell that a reply is in the right language; not a judge of how well it reads.
+    """
+    import re
+    from collections import Counter
+
+    words = Counter(re.findall(r"[a-záéíóúñãõâêôçü]+", reply.lower()))
+    hits = {code: sum(words[word] for word in common) for code, common in LANGUAGE_WORDS.items()}
+    return max(hits, key=hits.get) if any(hits.values()) else ""
 
 
 def run(coroutine: Any) -> Any:

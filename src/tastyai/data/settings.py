@@ -105,6 +105,14 @@ COMPARE_MAX_RECIPES = MAX_COMPARE_RECIPES
 COMPARISON_MAX_MODEL_CALLS = 2
 # The limit for "something quicker" when no suggestion has a known time (fix-unreliable-total-time D10)
 QUICKER_DEFAULT_MAX_MINUTES = DEMO_QUICK_MAX_MINUTES
+# Language detection (add-language-detection, design D2, D8)
+DEFAULT_LANGUAGE = "en"  # the conversation language until a message shows another
+TRANSLATION_MODEL_VAR = "TASTYAI_TRANSLATION_MODEL"  # optional: without it the orchestrator's model translates
+TRANSLATION_MAX_OUTPUT_TOKENS = 3000  # a full recipe is longer than the orchestrator's 500
+TRANSLATION_MAX_SOURCE_CHARS = 6000  # a longer reply is sent in English (13 full recipes of 30,000)
+TRANSLATION_MAX_CALLS = 2  # per turn, every attempt counted
+# A translated line equal to its English line, with this many words of its own, was left untranslated.
+UNTRANSLATED_MIN_WORDS = 3
 DEFAULT_RECIPES_WANTED = 3
 MIN_RECIPES_WANTED = 1
 MAX_RECIPES_WANTED = 5

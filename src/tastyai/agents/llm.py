@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -58,14 +59,20 @@ def model_names() -> tuple[str, str]:
     )
 
 
+def translation_model_name() -> str:
+    """The model that translates replies: its own setting, or the orchestrator's model (add-language-detection D8)."""
+    return os.environ.get(S.TRANSLATION_MODEL_VAR, "").strip() or model_names()[0]
+
+
 @dataclass
 class Models:
     orchestrator: BaseChatModel
     search: BaseChatModel
+    translator: BaseChatModel | None = None  # None: the orchestrator's model translates
 
 
 def make_models() -> Models:
-    """Create both models. Raises ConfigError, before any call, when the key is missing."""
+    """Create the models. Raises ConfigError, before any call, when the key is missing."""
     from langchain_openai import ChatOpenAI
 
     key = api_key()
@@ -86,6 +93,7 @@ def make_models() -> Models:
     return Models(
         orchestrator=create(orchestrator, S.ORCHESTRATOR_MAX_OUTPUT_TOKENS),
         search=create(search, S.SEARCH_AGENT_MAX_OUTPUT_TOKENS),
+        translator=create(translation_model_name(), S.TRANSLATION_MAX_OUTPUT_TOKENS),
     )
 
 
@@ -102,15 +110,16 @@ class CallCounter:
         self.used += 1
 
 
-def _log_usage(label: str, response: AIMessage) -> None:
+def _log_usage(label: str, response: AIMessage, seconds: float) -> None:
     usage = response.usage_metadata or {}
     name = (response.response_metadata or {}).get("model_name") or "unknown"
     log.info(
-        "model call %s: model=%s input_tokens=%s output_tokens=%s",
+        "model call %s: model=%s input_tokens=%s output_tokens=%s seconds=%.1f",
         label,
         name,
         usage.get("input_tokens", "?"),
         usage.get("output_tokens", "?"),
+        seconds,
     )
 
 
@@ -122,13 +131,14 @@ async def call_model(
     for _ in range(retries + 1):
         if counter is not None:
             counter.take()
+        started = time.perf_counter()
         try:
             response = await model.ainvoke(messages)
         except Exception as e:  # network error, timeout, rate limit, provider error
             log.warning("model call %s failed: %s", label, e)
             error = e
             continue
-        _log_usage(label, response)
+        _log_usage(label, response, time.perf_counter() - started)
         return response
     raise ModelCallError(f"The model call {label} failed: {error}") from error
 
