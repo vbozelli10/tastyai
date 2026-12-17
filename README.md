@@ -1062,7 +1062,7 @@ To run only the tests that don't load the embedding model:
 
 ```
 openspec/
-  specs/                       Current specs, one folder per capability (six so far)
+  specs/                       Current specs, one folder per capability (seven so far)
   changes/                     Changes in progress
   changes/archive/             Finished changes: proposal, design, tasks, specs
 src/tastyai/agents/
@@ -1119,10 +1119,11 @@ its design decisions with the alternatives that were rejected, and its task list
 | `2026-12-16-fix-unreliable-total-time` | D1 to D12 | 62 |
 | `2026-12-17-add-language-detection` | D1 to D14 | 65 |
 | `2026-12-17-add-recipe-image` | D1 to D16 | 73 |
+| `2026-12-17-add-session-memory` | D1 to D19 | 76 |
 
 The requirements and their scenarios live in `openspec/specs/`, one folder per
 capability: `recipe-catalog`, `recipe-search`, `recipes-mcp`, `recipe-agent`,
-`conversation-orchestrator` and `recipe-image`.
+`conversation-orchestrator`, `recipe-image` and `session-memory`.
 
 Every threshold in the code is a named constant in `src/tastyai/data/settings.py` that
 points back to its design decision. The dataset commit, the embedding model revision,
