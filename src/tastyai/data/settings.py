@@ -126,6 +126,16 @@ IMAGE_MIN_SIDE_PX = 512  # a smaller picture is not accepted
 IMAGE_TITLE_MAX_CHARS = 80
 IMAGE_MAX_INGREDIENTS = 8
 IMAGE_INGREDIENT_MAX_CHARS = 40
+# Memory across sessions (add-session-memory, design D4, D5, D14)
+MEMORY_FILE_VERSION = 1  # written into the file; a file with a higher number is not used
+MEMORY_DEFAULT_USER = "default"  # the person, when the command is given no name
+MEMORY_NAME_MAX_CHARS = 40
+MEMORY_MAX_CHOSEN = 10  # recipes chosen, kept for one person
+MEMORY_CHOSEN_SHOWN = 5  # of those, how many the model is told about
+MEMORY_MAX_SESSIONS = 5  # session records kept for one person
+MEMORY_MAX_AVOID = 20  # ingredients to avoid kept for one person
+MEMORY_DESCRIPTION_MAX_CHARS = 80  # the words kept about a session
+MEMORY_LOCK_TIMEOUT_S = 2  # how long a save waits for a file another program holds
 DEFAULT_RECIPES_WANTED = 3
 MIN_RECIPES_WANTED = 1
 MAX_RECIPES_WANTED = 5
@@ -170,6 +180,11 @@ class Paths:
     @property
     def qdrant(self) -> Path:
         return self.data_dir / "index" / "qdrant"
+
+    @property
+    def memory(self) -> Path:
+        """What is remembered about each person between sessions (add-session-memory D5). Not in git."""
+        return self.data_dir / "memory" / "memory.sqlite3"
 
     @property
     def images(self) -> Path:

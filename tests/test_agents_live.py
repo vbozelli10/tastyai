@@ -97,6 +97,7 @@ def one_message(text):
 
     turn, state = run(go())
     assert turn.image is None  # add-recipe-image 7.4: no recipe was chosen, so no image was asked for
+    assert turn.memory.status == "off"  # add-session-memory 11.5: a conversation given no memory keeps none
     print(f"\n[language] {turn.language} translated={turn.translated} translation_calls={turn.translation_calls}")
     return turn, state, search
 
@@ -148,6 +149,7 @@ def test_request_refinement_and_choice(full_paths, usage, tmp_path):
     first, second, third, after_first, after_second, final = run(go())
     for number, turn in enumerate((first, second, third), start=1):
         print(f"\n[turn {number}] action={turn.action} model_calls={turn.model_calls} search_runs={turn.search_runs}")
+        assert turn.memory.status == "off" and turn.memory.reason == ""  # add-session-memory 11.5
         print(turn.reply)
 
     assert first.action == "search" and 2 <= len(first.result.recipes) <= 3
@@ -561,3 +563,146 @@ def test_an_image_of_a_demo_recipe_live(full_paths, tmp_path, usage):
 
     again = run(illustrator(record))  # the stored file: no request, no cost
     assert (again.status, again.requests, again.cost_usd, again.path) == ("reused", 0, None, result.path)
+
+
+# ================================================================ memory across sessions (add-session-memory 11.x)
+
+UNDERSTAND_TOKENS = re.compile(r"model call orchestrator-understand: model=\S+ input_tokens=(\d+)")
+
+
+def understand_tokens(caplog, since: int) -> list[int]:
+    """The input tokens of each understand call logged after the first `since` records."""
+    found = (UNDERSTAND_TOKENS.search(record.getMessage()) for record in caplog.records[since:])
+    return [int(match[1]) for match in found if match]
+
+
+@pytest.mark.full_data
+@pytest.mark.slow
+def test_a_returning_person_live(full_paths, usage, tmp_path, caplog):
+    """Scenarios "A second session", "The recipe of last time with the real models" and "Forgetting with the real models".
+
+    Two sessions of one person on a memory file of this test. Nothing goes from the
+    first to the second but that file. No image function: images have their own test.
+    """
+    from tastyai.agents.memory import MemoryStore, Remembered
+
+    store = MemoryStore(tmp_path / "memory" / "memory.sqlite3")
+
+    async def go():
+        models = make_models()
+        async with open_recipe_tools(full_paths) as tools:
+            agent = await SearchAgent.create(models.search, tools)
+
+            def conversation(user="ana", search=None):
+                return Conversation(models.orchestrator, search or agent.run, tools, memory=store, user=user)
+
+            first = conversation()
+            greeting = await first.start()
+            suggested = await first.send("I'm vegetarian and I don't eat mushrooms, a quick dinner please")
+            chosen = await first.send("I'll take the first one.")
+            after_first = store.read("ana")
+
+            # 11.4: the same first message for a new person and for the returning one, with no search behind it.
+            mark = len(caplog.records)
+            await conversation("bruno", NoSearch()).send("hello")
+            new_person = understand_tokens(caplog, mark)
+            mark = len(caplog.records)
+            await conversation("ana", NoSearch()).send("hello")
+            returning = understand_tokens(caplog, mark)
+
+            second = conversation()
+            welcome = await second.start()
+            before = await second.state()
+            pasta = await second.send("a pasta dinner please")
+            again = await second.send("show me again the recipe I chose last time")
+            asked = await second.send("what do you remember about me?")
+            forgotten = await second.send("forget what you know about me")
+            return greeting, suggested, chosen, after_first, new_person, returning, welcome, before, pasta, again, asked, forgotten
+
+    greeting, suggested, chosen, after_first, new_person, returning, welcome, before, pasta, again, asked, forgotten = run(go())
+
+    print(f"\n[memory] first session: {[t.memory for t in (suggested, chosen)]}")
+    print(f"[memory] after the first session: {after_first.model_dump(exclude={'reason'})}")
+    print(f"[memory] understand input tokens, first message: new person {new_person}, returning person {returning}")
+    print(f"[memory] welcome of the second session ({welcome.translation_calls} model calls):\n{welcome.text}")
+    for name, turn in (("pasta", pasta), ("again", again), ("asked", asked), ("forgotten", forgotten)):
+        print(f"[memory] {name}: action={turn.action} memory={turn.memory} model_calls={turn.model_calls}")
+    print(f"[memory] asked:\n{asked.reply}")
+
+    # The first session: a new person, a search with the restrictions, a choice, all of it saved.
+    assert greeting.text == render.GREETING and not greeting.returning
+    assert suggested.action == "search" and suggested.brief.vegetarian and "mushrooms" in suggested.brief.avoid_ingredients
+    assert chosen.action == "present" and suggested.result.recipes
+    picked = suggested.result.recipes[0]
+    assert after_first.restrictions == ["vegetarian"] and after_first.avoid_ingredients == ["mushrooms"]
+    assert [(r.id, r.title) for r in after_first.chosen] == [(picked.id, picked.title)]
+    assert len(after_first.sessions) == 1 and after_first.sessions[0].description and after_first.language == "en"
+    assert suggested.memory.status == "saved" and chosen.memory.status == "saved"
+
+    # "A second session": the welcome, and a search that holds what the person did not repeat.
+    assert welcome.returning and welcome.translation_calls == 0
+    for word in ("vegetarian", "mushrooms", picked.title):
+        assert word in welcome.text
+    assert before["messages"] == [] and before["shown"] == [] and before["preferences"]["max_total_minutes"] is None
+    assert pasta.action == "search" and pasta.brief.vegetarian is True and "mushrooms" in pasta.brief.avoid_ingredients
+    assert pasta.result.recipes and all(recipe.vegetarian for recipe in pasta.result.recipes)
+
+    # "The recipe of last time with the real models"
+    assert again.action == "present" and again.search_runs == 0 and again.reply.startswith(picked.title)
+    assert "Ingredients:" in again.reply and "Directions:" in again.reply
+
+    # Asking what is remembered: written by code, no search.
+    assert asked.action == "memory" and asked.memory.request == "show" and asked.search_runs == 0
+    assert "vegetarian" in asked.reply and "mushrooms" in asked.reply and picked.title in asked.reply
+
+    # "Forgetting with the real models"
+    assert forgotten.action == "memory" and forgotten.memory.request == "forget" and forgotten.reply == render.FORGOTTEN
+    assert store.read("ana") == Remembered()
+
+    # 11.4: what a returning person adds to each understand call.
+    assert len(new_person) == len(returning) == 1
+    print(f"[memory] added input tokens for a returning person: {returning[0] - new_person[0]}")
+    assert 0 < returning[0] - new_person[0] < 200
+
+
+@pytest.mark.slow
+def test_a_returning_person_who_writes_in_spanish_live(usage, tmp_path):
+    """Scenario "A returning person who writes in Spanish" (11.3, 11.4). The search is a stand-in: no catalog needed."""
+    import time
+
+    from tastyai.agents.memory import MemoryStore
+
+    store = MemoryStore(tmp_path / "memory" / "memory.sqlite3")
+
+    async def go():
+        models = make_models()
+        search = NoSearch()
+        first = Conversation(
+            models.orchestrator, search, NoTools(), translator=models.translator, memory=store, user="ana"
+        )
+        turn = await first.send("Hola, soy vegetariana y no como champiñones. ¿Me recomiendas una cena rápida?")
+        second = Conversation(
+            models.orchestrator, NoSearch(), NoTools(), translator=models.translator, memory=store, user="ana"
+        )
+        started = time.monotonic()
+        welcome = await second.start()
+        return turn, search, welcome, time.monotonic() - started, await second.state()
+
+    turn, search, welcome, seconds, state = run(go())
+    remembered = store.read("ana")
+    print(f"\n[memory] first session: action={turn.action} language={turn.language} memory={turn.memory}")
+    print(f"[memory] remembered: {remembered.model_dump(exclude={'reason'})}")
+    print(f"[memory] welcome in Spanish: {welcome.translation_calls} model calls, {seconds:.1f} s, translated={welcome.translated}")
+    print(f"[memory] welcome:\n{welcome.text}\n[memory] as code wrote it:\n{welcome.english_text}")
+
+    assert turn.action == "search" and turn.language == "es" and len(search.briefs) == 1
+    assert remembered.restrictions == ["vegetarian"] and remembered.avoid_ingredients == ["mushrooms"]
+    assert remembered.language == "es" and len(remembered.sessions) == 1
+
+    assert welcome.returning and welcome.language == "es" and state["language"] == "es"
+    assert welcome.translated and 1 <= welcome.translation_calls <= 2
+    assert guess_language(welcome.text) == "es"
+    lowered = welcome.text.lower()
+    assert "vegetarian" in lowered  # vegetariana, vegetariano
+    assert re.search(r"champiñ|seta|hongo|mushroom", lowered)
+    assert language.problems(welcome.english_text, welcome.text) == []  # the same lines and numbers

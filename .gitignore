@@ -29,3 +29,6 @@ data/index/
 
 # Generated images of chosen recipes
 data/images/
+
+# What the assistant remembers about each person between sessions
+data/memory/

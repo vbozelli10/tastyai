@@ -7,6 +7,7 @@ sentences around them.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import Any
 
 from tastyai.agents.records import LoosenedLimit, Preferences, RecommendedRecipe, SearchResult
@@ -36,6 +37,85 @@ GREETING = (
 )
 
 # Comparison questions (add-recipe-comparison, design D10)
+# Memory across sessions (add-session-memory, design D11, D12). Every line is written from typed values.
+WELCOME_BACK = "Welcome back! Here is what I remember from earlier sessions:"
+WELCOME_CLOSING = "Tell me if any of this has changed, or ask me to forget it. What would you like to eat today?"
+REMEMBERED_OPENING = "Here is what I remember about you:"
+REMEMBERED_CLOSING = (
+    "I also keep the language we talk in. I don't keep your messages. "
+    "Tell me if any of this has changed, or ask me to forget it."
+)
+NOTHING_REMEMBERED = (
+    "I don't remember anything about you yet. When you tell me about your diet or the ingredients you avoid, "
+    "or choose a recipe, I will remember it for next time."
+)
+FORGOTTEN = (
+    "Done. I deleted everything I remembered about you: your diet, the ingredients you avoid, "
+    "the recipes you chose and your earlier sessions. What you tell me from now on, I will remember again."
+)
+FORGET_FAILED = "Sorry, I couldn't delete what I remember about you right now. Please try again in a moment."
+NOTHING_KEPT = "I keep nothing between sessions here: memory is switched off, so there is nothing to show or to forget."
+DIET_WORDS = {"low_carb": "low-carb", "vegetarian": "vegetarian", "dairy_free": "dairy-free"}
+
+
+def _diet_lines(restrictions: Sequence[str], avoid: Sequence[str]) -> list[str]:
+    lines = []
+    if restrictions:
+        lines.append("- Diet: " + ", ".join(DIET_WORDS[name] for name in restrictions))
+    if avoid:
+        lines.append("- Ingredients to avoid: " + ", ".join(avoid))
+    return lines
+
+
+def _session_words(session: dict[str, Any], chosen: Sequence[dict[str, Any]]) -> str:
+    """What happened in a session: what was looked for, and the recipes chosen in it."""
+    parts = []
+    if session.get("description"):
+        parts.append(f'you looked for "{session["description"]}"')
+    titles = [recipe["title"] for recipe in chosen if recipe.get("session_id") == session["session_id"]]
+    if titles:
+        parts.append("chose " + " and ".join(titles) if parts else "you chose " + " and ".join(titles))
+    return " and ".join(parts)
+
+
+def welcome(remembered: dict[str, Any]) -> str:
+    """The first thing a returning person reads: what is remembered, and that it can be changed (D11).
+
+    `remembered` is the person's memory as a plain record. A line with nothing to say is left out.
+    """
+    lines = [WELCOME_BACK]
+    restrictions = [name for name in DIET_WORDS if remembered.get(name)]
+    lines += _diet_lines(restrictions, remembered.get("avoid_ingredients") or [])
+    chosen, sessions = remembered.get("chosen") or [], remembered.get("sessions") or []
+    named: set[str] = set()
+    if sessions:
+        last = sessions[0]
+        words = _session_words(last, chosen)
+        if words:
+            lines.append(f"- Last session ({last['started_at'][:10]}): {words}.")
+            named = {recipe["id"] for recipe in chosen if recipe.get("session_id") == last["session_id"]}
+    if chosen and chosen[0]["id"] not in named:
+        lines.append(f"- Last recipe you chose: {chosen[0]['title']} ({chosen[0]['chosen_at'][:10]})")
+    return "\n".join([*lines, WELCOME_CLOSING])
+
+
+def remembered_reply(preferences: Preferences, remembered: dict[str, Any]) -> str:
+    """The answer to "what do you remember about me?": the values in force, and what the file holds (D12)."""
+    restrictions = [name for name in DIET_WORDS if getattr(preferences, name)]
+    lines = _diet_lines(restrictions, preferences.avoid_ingredients)
+    chosen, sessions = remembered.get("chosen") or [], remembered.get("sessions") or []
+    if chosen:
+        lines.append("- Recipes you chose:")
+        lines += [f"  - {recipe['title']} ({recipe['chosen_at'][:10]})" for recipe in chosen]
+    looked = [(s["started_at"][:10], s["description"]) for s in sessions if s.get("description")]
+    if looked:
+        lines.append("- What you looked for:")
+        lines += [f'  - {date}: "{words}"' for date, words in looked]
+    if not lines:
+        return NOTHING_REMEMBERED
+    return "\n".join([REMEMBERED_OPENING, *lines, REMEMBERED_CLOSING])
+
+
 DEFAULT_COMPARISON_OPENING = "Here is what the catalog says:"
 DEFAULT_COMPARISON_CLOSING = "Would you like the full recipe for one of them, or should I look for something different?"
 # The sentences code falls back to: always English, so a translation must change them.

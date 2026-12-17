@@ -7,7 +7,10 @@ One turn is a small graph with a fixed shape:
                \\-> present --/            the chosen recipe, written out in full
                \\-> compare -/             a question about recipes already shown
 
+               \\-> memory  -/             a message about what is remembered: show it, or forget it
+
     present --> illustrate                the image of the chosen recipe, while the reply is translated
+    localize --> remember                 save what the turn learned about the person, when it changed
 
 The first step is one model call with structured output. What follows is decided
 by code from its `action`, so a turn has a known maximum number of model calls.
@@ -15,15 +18,21 @@ The last step, `localize`, translates a reply that code wrote when the conversat
 is not in English, and ends the turn (add-language-detection, design D5).
 `illustrate` asks for the image of a recipe that was just presented, and for nothing
 else: it is a plain function call, not a decision of a model (add-recipe-image, D1, D2).
+
+The conversation state lasts one session. Between sessions a few typed values are
+kept for the person in a file (`memory.py`): they are read once, before the first
+message, and saved by the last step, `remember`, with no model call
+(add-session-memory, design D1, D6, D7).
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import uuid
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
@@ -32,6 +41,7 @@ from langgraph.graph import END, START, StateGraph
 
 from tastyai.agents import comparison, language, prompts, render
 from tastyai.agents.image import ImageResult
+from tastyai.agents.memory import MemoryStore, Remembered, Snapshot, clean_name, one_line
 from tastyai.agents.llm import (
     BudgetExceeded,
     CallCounter,
@@ -59,7 +69,28 @@ log = logging.getLogger("tastyai.agents")
 SearchRunner = Callable[[SearchBrief], Awaitable[SearchResult]]
 Illustrate = Callable[[dict[str, Any]], Awaitable[ImageResult]]  # a catalog record in, an image result out
 SEARCHING = "searching"
-TURN_STEPS = ("respond", "search", "present", "compare")  # what can follow the understand step
+TURN_STEPS = ("respond", "search", "present", "compare", "memory")  # what can follow the understand step
+
+
+@dataclass(frozen=True)
+class MemoryReport:
+    """What happened to the person's memory in one turn (add-session-memory D15)."""
+
+    status: str = "off"  # saved, unchanged, off (the conversation has no memory) or failed
+    reason: str = ""  # of a failure: unreadable, newer_version, not_writable, locked, error
+    request: str = ""  # show or forget, when the message was about the memory
+
+
+@dataclass(frozen=True)
+class Welcome:
+    """The first thing the assistant says in a session, before any message (add-session-memory D11)."""
+
+    text: str
+    returning: bool  # something is remembered about the person, and the text lists it
+    language: str = S.DEFAULT_LANGUAGE  # the language the session starts in
+    translated: bool = False
+    translation_calls: int = 0
+    english_text: str = ""  # what code wrote, before translation
 
 
 @dataclass
@@ -79,6 +110,7 @@ class Turn:
     translation_calls: int = 0  # counted apart from model_calls
     english_reply: str = ""  # what code wrote, before translation; empty when the model wrote the reply
     image: ImageResult | None = None  # the image of the recipe chosen this turn; None when none was asked for
+    memory: MemoryReport = field(default_factory=MemoryReport)  # what happened to the person's memory
 
 
 def _recipe_line(recipe: dict[str, Any], position: int | None) -> str:
@@ -118,7 +150,43 @@ def state_summary(state: ConversationState) -> str:
     if not shown:
         lines.append("Recipes shown so far: none")
     lines.append(f"Recipe chosen: {state.get('chosen_id') or 'none'}")
+    lines += remembered_summary(state)
     return "\n".join(lines)
+
+
+def remembered_summary(state: ConversationState) -> list[str]:
+    """What the model is told about earlier sessions: the recipes chosen and the last session (D9).
+
+    Nothing for a person with nothing of that remembered. The restrictions and the
+    ingredients to avoid are not here: they are preferences of the session already.
+    """
+    remembered = state.get("remembered") or {}
+    shown = {r["id"] for r in state.get("shown", [])}
+    chosen = [r for r in remembered.get("chosen") or [] if r["id"] not in shown][: S.MEMORY_CHOSEN_SHOWN]
+    session_id = state.get("session_id")
+    last = next(
+        (s for s in remembered.get("sessions") or [] if s["session_id"] != session_id and s.get("description")), None
+    )
+    if not chosen and last is None:
+        return []
+    lines = ["", "Remembered from earlier sessions (the person was told this when the session started):"]
+    if chosen:
+        lines.append("Recipes chosen earlier, most recent first:")
+        lines += [f"- id {r['id']}: {r['title']} (chosen {r['chosen_at'][:10]})" for r in chosen]
+    if last:
+        lines.append(f'Last session, {last["started_at"][:10]}: looked for "{last["description"]}"')
+    return lines
+
+
+def memory_profile(preferences: Preferences, conversation_language: str) -> dict[str, Any]:
+    """The values of the state that a save replaces in the memory (D2, D8)."""
+    return Snapshot(
+        low_carb=preferences.low_carb,
+        vegetarian=preferences.vegetarian,
+        dairy_free=preferences.dairy_free,
+        avoid_ingredients=preferences.avoid_ingredients,
+        language=conversation_language,
+    ).profile()
 
 
 def recent_messages(state: ConversationState) -> list[BaseMessage]:
@@ -133,7 +201,11 @@ def recent_messages(state: ConversationState) -> list[BaseMessage]:
 
 
 class Conversation:
-    """One session: send messages, get replies. The state lives here and nowhere else."""
+    """One session: send messages, get replies. The state lives here and nowhere else.
+
+    With a `memory`, the session starts from what is remembered for `user` and saves
+    what it learns about them. Without one it reads and writes nothing.
+    """
 
     def __init__(
         self,
@@ -145,7 +217,11 @@ class Conversation:
         on_event: Callable[[str], None] | None = None,
         translator: Any | None = None,
         illustrator: Illustrate | None = None,
+        memory: MemoryStore | None = None,
+        user: str = S.MEMORY_DEFAULT_USER,
     ):
+        self.memory = memory  # without one, the conversation runs with memory switched off
+        self.user = clean_name(user) if memory is not None else user
         self.search = search
         self.tools = tools
         self.on_event = on_event
@@ -157,8 +233,11 @@ class Conversation:
         self.reply_model = bind_record(
             model, ReplyText, "write_reply", "Give the sentences that go around the text another step writes."
         )
-        self.config = {"configurable": {"thread_id": session_id or uuid.uuid4().hex}}
+        self.session_id = session_id or uuid.uuid4().hex
+        self.config = {"configurable": {"thread_id": self.session_id}}
         self.graph = self._build()
+        self._seed: dict[str, Any] | None = None  # what the session starts from; given to the graph with the first message
+        self._welcome: Welcome | None = None
 
     # ------------------------------------------------------------------ graph
 
@@ -169,13 +248,16 @@ class Conversation:
         graph.add_node("search", self._search)
         graph.add_node("present", self._present)
         graph.add_node("compare", self._compare)
+        graph.add_node("memory", self._memory)
         graph.add_node("localize", self._localize)
+        graph.add_node("remember", self._remember)
         graph.add_node("illustrate", self._illustrate)
         graph.add_edge(START, "understand")
         graph.add_conditional_edges("understand", self._route, {node: node for node in TURN_STEPS})
         for node in TURN_STEPS:
             graph.add_edge(node, "localize")
-        graph.add_edge("localize", END)
+        graph.add_edge("localize", "remember")
+        graph.add_edge("remember", END)
         # The image and the translation start together: the turn takes the longer of the two (D2).
         graph.add_edge("present", "illustrate")
         graph.add_edge("illustrate", END)
@@ -183,7 +265,7 @@ class Conversation:
 
     @staticmethod
     def _route(state: ConversationState) -> str:
-        return state["action"] if state["action"] in ("search", "present", "compare") else "respond"
+        return state["action"] if state["action"] in ("search", "present", "compare", "memory") else "respond"
 
     @staticmethod
     def _close(state: ConversationState, reply: str, keep: Any = (), written: Any = ()) -> dict[str, Any]:
@@ -240,11 +322,16 @@ class Conversation:
                 other_aspect=understanding.other_aspect,
             )
         elif understanding.action == "present":
-            shown_ids = {r["id"] for r in state.get("shown", [])}
-            if understanding.chosen_id in shown_ids:
+            known = {r["id"] for r in state.get("shown", [])}
+            known |= {r["id"] for r in (state.get("remembered") or {}).get("chosen") or []}
+            if understanding.chosen_id in known:
                 update["pending_choice"] = understanding.chosen_id
-            else:  # only a recipe that was shown can be chosen
+            else:  # only a recipe that was shown, or chosen in an earlier session, can be chosen
                 update.update(action="ask", **self._close(state, render.WHICH_RECIPE))
+        elif understanding.action == "memory":
+            # A message about the memory changes no preference: code writes the reply, and deletes (D12).
+            del update["preferences"]
+            update.update(reply="", memory_request=understanding.memory_request or "show")
         elif understanding.action != "search" and not update["reply"]:
             update.update(self._close(state, render.FALLBACK_ANSWER))
         elif understanding.action == "ask":
@@ -272,6 +359,7 @@ class Conversation:
             "brief": brief.model_dump(),
             "result": result.model_dump(),
             "search_runs": state.get("search_runs", 0) + 1,
+            **self._active(),
         }
         keep: list[str] = []
         written: tuple[str, ...] = ()
@@ -401,6 +489,7 @@ class Conversation:
         return {
             "chosen_id": recipe_id,
             "presented": record,  # for the image step: the record is not read a second time
+            **self._active(),
             **self._close(state, render.full_recipe(record), keep),
         }
 
@@ -419,6 +508,110 @@ class Conversation:
             log.warning("image step failed for recipe %s: %s", record.get("id"), e)
             result = ImageResult(status="failed", reason="error", detail=type(e).__name__)
         return {"image": result.model_dump()}
+
+    def _active(self) -> dict[str, Any]:
+        """A search was made or a recipe chosen: from now on the session has a record in the memory (D7)."""
+        return {"session_active": True} if self.memory is not None else {}
+
+    async def _memory(self, state: ConversationState) -> dict[str, Any]:
+        """Answer a message about the memory: list what is remembered, or delete it (add-session-memory D12).
+
+        Code writes both replies from the state. No model call and no search.
+        """
+        if self.memory is None:
+            return self._close(state, render.NOTHING_KEPT)
+        preferences = Preferences.model_validate(state.get("preferences") or {})
+        if state.get("memory_request") != "forget":
+            remembered = state.get("remembered") or {}
+            titles = [r["title"] for r in remembered.get("chosen") or []]
+            return self._close(state, render.remembered_reply(preferences, remembered), titles)
+        try:
+            result = await asyncio.to_thread(self.memory.forget, self.user)
+            failure = "" if result.status == "saved" else result.reason or "error"
+        except Exception as e:  # the store does not raise; a stand-in or a bug might
+            log.warning("memory not deleted (error): %s", e)
+            failure = "error"
+        if failure:
+            report = {"status": "failed", "reason": failure, "request": "forget"}
+            return {"memory": report, **self._close(state, render.FORGET_FAILED)}
+        cleared = preferences.model_copy(
+            update={"low_carb": False, "vegetarian": False, "dairy_free": False, "avoid_ingredients": []}
+        )
+        current = state.get("language") or S.DEFAULT_LANGUAGE
+        return {
+            "preferences": cleared.model_dump(),
+            "remembered": Remembered().model_dump(),
+            # Nothing of before the deletion is saved again: the session is recorded anew
+            # once it searches or chooses, and the language with the next value that changes.
+            "memory_saved": {
+                "profile": memory_profile(cleared, current),
+                "chosen_id": state.get("chosen_id"),
+                "description": None,
+                "blocked": "",
+            },
+            "session_active": False,
+            "memory": {"status": "saved", "reason": "", "request": "forget"},
+            **self._close(state, render.FORGOTTEN),
+        }
+
+    async def _remember(self, state: ConversationState) -> dict[str, Any]:
+        """Save what the turn learned about the person, when it differs from what was last saved (D7, D8).
+
+        One transaction, no model call. A failure is reported and changes nothing else:
+        the reply was written before this step, and the next turn tries again.
+        """
+        request = state.get("memory_request") or ""
+        if self.memory is None:
+            return {"memory": {"status": "off", "reason": "", "request": request}}
+        if request == "forget":
+            return {}  # the memory step deleted, and reported it
+        saved = state.get("memory_saved") or {}
+        if saved.get("blocked"):  # the memory could not be read: nothing is saved over it (D13)
+            return {"memory": {"status": "failed", "reason": saved["blocked"], "request": request}}
+
+        preferences = Preferences.model_validate(state.get("preferences") or {})
+        profile = memory_profile(preferences, state.get("language") or S.DEFAULT_LANGUAGE)
+        active = bool(state.get("session_active"))
+        description = one_line(preferences.description, S.MEMORY_DESCRIPTION_MAX_CHARS) if active else None
+        chosen_id = state.get("chosen_id")
+        chosen_now = bool(chosen_id) and (state.get("presented") is not None or chosen_id != saved.get("chosen_id"))
+        if profile == saved.get("profile") and description == saved.get("description") and not chosen_now:
+            return {"memory": {"status": "unchanged", "reason": "", "request": request}}
+
+        values: dict[str, Any] = dict(profile)
+        if chosen_now:
+            values["chosen"] = {"id": chosen_id, "title": self._title(state, chosen_id)}
+        if active:
+            values["session"] = {"session_id": self.session_id, "description": description}
+        try:
+            result = await asyncio.to_thread(self.memory.save, self.user, values)
+            failure = "" if result.status == "saved" else result.reason or "error"
+        except Exception as e:  # the store does not raise; a stand-in or a bug might
+            log.warning("memory not saved (error): %s", e)
+            failure = "error"
+        if failure:
+            return {"memory": {"status": "failed", "reason": failure, "request": request}}
+        update: dict[str, Any] = {
+            "memory": {"status": "saved", "reason": "", "request": request},
+            "memory_saved": {
+                "profile": profile,
+                "chosen_id": chosen_id if chosen_now else saved.get("chosen_id"),
+                "description": description,
+                "blocked": "",
+            },
+        }
+        if result.remembered is not None:  # the state and the file agree
+            update["remembered"] = result.remembered.model_dump()
+        return update
+
+    @staticmethod
+    def _title(state: ConversationState, recipe_id: str) -> str:
+        """The title of a recipe the state knows: presented this turn, shown, or chosen earlier."""
+        presented = state.get("presented") or {}
+        if presented.get("id") == recipe_id and presented.get("title"):
+            return presented["title"]
+        known = [*state.get("shown", []), *((state.get("remembered") or {}).get("chosen") or [])]
+        return next((r["title"] for r in known if r["id"] == recipe_id), recipe_id)
 
     async def _localize(self, state: ConversationState) -> dict[str, Any]:
         """End the turn: translate a reply that code wrote, then add both messages to the history (D5).
@@ -447,9 +640,80 @@ class Conversation:
 
     # ------------------------------------------------------------------ use
 
+    def _begin(self) -> dict[str, Any]:
+        """Read the person's memory, once, and work out what the session starts from (D6).
+
+        The remembered restrictions and ingredients become preferences of the session,
+        and the remembered language its conversation language. A memory that cannot be
+        read gives the start of a new person, and a session that saves nothing over it.
+        """
+        if self._seed is not None:
+            return self._seed
+        if self.memory is None:
+            self._seed = {}
+            return self._seed
+        try:
+            remembered = self.memory.read(self.user)
+        except Exception as e:  # the store does not raise; a stand-in or a bug might
+            log.warning("memory not read (error): %s", e)
+            remembered = Remembered(reason="error")
+        preferences = Preferences(
+            low_carb=remembered.low_carb,
+            vegetarian=remembered.vegetarian,
+            dairy_free=remembered.dairy_free,
+            avoid_ingredients=remembered.avoid_ingredients,
+        )
+        self._seed = {
+            "session_id": self.session_id,
+            "preferences": preferences.model_dump(),
+            "language": language.language_code(remembered.language) or S.DEFAULT_LANGUAGE,
+            "remembered": remembered.model_dump(),
+            "memory_saved": {
+                "profile": memory_profile(preferences, remembered.language),
+                "chosen_id": None,
+                "description": None,
+                "blocked": remembered.reason,
+            },
+            "session_active": False,
+        }
+        return self._seed
+
+    async def start(self) -> Welcome:
+        """What the assistant says before the first message: a welcome for a returning person, or the greeting (D11).
+
+        Code writes the welcome from the memory. In another language than English it is
+        translated and checked like any reply code wrote. Calling this is optional, and
+        calling it again gives the same text with no further model call.
+        """
+        if self._welcome is not None:
+            return self._welcome
+        seed = self._begin()
+        remembered = Remembered.model_validate(seed.get("remembered") or {})
+        current = seed.get("language") or S.DEFAULT_LANGUAGE
+        if not remembered.has_something:
+            self._welcome = Welcome(render.GREETING, returning=False, language=current)
+            return self._welcome
+        text = render.welcome(remembered.model_dump())
+        translated, calls, english = text, 0, text
+        if current != S.DEFAULT_LANGUAGE:
+            result = await language.translate(self.translator, text, current, [r.title for r in remembered.chosen])
+            translated, calls = result.text, result.calls
+        self._welcome = Welcome(
+            translated,
+            returning=True,
+            language=current,
+            translated=translated != english,
+            translation_calls=calls,
+            english_text=english,
+        )
+        return self._welcome
+
     async def send(self, text: str) -> Turn:
         """Handle one message from the person and return the reply."""
+        snapshot = await self.graph.aget_state(self.config)
+        first = {} if snapshot.values else self._begin()  # the first message carries what is remembered
         turn_input = {
+            **first,
             "user_message": text,
             "action": "",
             "reply": "",
@@ -470,6 +734,8 @@ class Conversation:
             "translation_calls": 0,
             "presented": None,
             "image": None,
+            "memory_request": "",
+            "memory": None,
         }
         values = await self.graph.ainvoke(turn_input, self.config)
         return Turn(
@@ -486,9 +752,10 @@ class Conversation:
             translation_calls=values.get("translation_calls") or 0,
             english_reply=values.get("english_reply") or "",
             image=ImageResult.model_validate(values["image"]) if values.get("image") else None,
+            memory=MemoryReport(**values["memory"]) if values.get("memory") else MemoryReport(),
         )
 
     async def state(self) -> dict[str, Any]:
         """The conversation state: messages, preferences, recipes shown, the recipe chosen and the language."""
         snapshot = await self.graph.aget_state(self.config)
-        return {**new_state(), **snapshot.values}
+        return {**new_state(), **(self._begin() if not snapshot.values else {}), **snapshot.values}

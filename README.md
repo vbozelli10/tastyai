@@ -17,18 +17,20 @@ then archived.
 | Total time marked unknown when the recipe does not state it | Done |
 | Language detection: the conversation is held in the person's language | Done |
 | Recipe image: a picture of each recipe the person chooses | Done |
-| Memory across sessions | Not started |
+| Memory across sessions: diet, ingredients to avoid, language and recipes chosen | Done |
 | Tracing and evaluation suite | Not started |
 | Chat interface | Not started |
 
-This README documents the seven changes built so far: `add-recipe-data-pipeline`
+This README documents the eight changes built so far: `add-recipe-data-pipeline`
 (everything from the raw dataset to a searchable catalog of 30,000 recipes),
 `add-recipes-mcp-server` (that search offered to agents as tools),
 `add-conversation-agents` (the two agents that hold a conversation and find recipes),
 `add-recipe-comparison` (questions about the recipes already suggested),
 `fix-unreliable-total-time` (a recipe's time is a number only when its directions give
 one), `add-language-detection` (the conversation is held in the language the person
-writes in) and `add-recipe-image` (a picture of each recipe the person chooses).
+writes in), `add-recipe-image` (a picture of each recipe the person chooses) and
+`add-session-memory` (a returning person does not repeat their diet, and can ask again
+for a recipe they chose).
 
 ## What the pipeline does
 
@@ -340,7 +342,7 @@ person ── message ──> ORCHESTRATOR ── brief ──> SEARCH AGENT ─
 | | Orchestrator | Search agent |
 |---|---|---|
 | Job | Decide what each message needs, keep the conversation state, write the reply | Find the recipes that fit a brief |
-| Sees | The last 12 messages and the state: preferences, recipes shown, recipe chosen | Only the brief: a description, limits, diet restrictions, ingredients to avoid, ids to leave out |
+| Sees | The last 12 messages and the state: preferences, recipes shown, recipe chosen, and for a returning person the recipes chosen in earlier sessions | Only the brief: a description, limits, diet restrictions, ingredients to avoid, ids to leave out |
 | Shape | Fixed: understand, then answer, search, present or compare | A loop: the model picks each step after reading the last result |
 | Limit per message | 3 model calls, 1 search, 2 more calls to translate the reply, and 2 requests for one image when a recipe is chosen | 8 steps |
 
@@ -367,10 +369,16 @@ without an index it stops with a message that says what is missing.
 | `--verbose` | Show every model call with its tokens, and every image request with its cost |
 | `--open-images` | Open the image of each chosen recipe with the viewer of the system |
 | `--no-images` | Do not generate images: no request is made to the image service |
+| `--user NAME` | Who is talking. What is remembered between runs is kept under this name (default `default`) |
+| `--no-memory` | Remember nothing: no memory is read or saved, and no memory file is created |
+| `--forget` | Delete what is remembered for `--user` and stop. Needs no key and no index |
 | `--data-dir` | Use another data folder (default `./data`) |
 
 When you choose a recipe, the command prints the recipe and then where its picture is.
 See [Recipe image](#recipe-image).
+
+The second time you run the command, it starts by listing what it remembers about you.
+See [Memory across sessions](#memory-across-sessions).
 
 | Variable | Effect |
 |---|---|
@@ -385,7 +393,8 @@ See [Recipe image](#recipe-image).
 1. **Understand** (one model call): the orchestrator returns an action and the complete,
    updated preferences as a typed record. The actions are `answer`, `ask` (one
    clarifying question), `search`, `present` (the person chose a recipe), `compare` (a
-   question about recipes already shown) and `decline` (not about food).
+   question about recipes already shown), `memory` (the person asks what is remembered
+   about them, or asks to forget it) and `decline` (not about food).
 2. **Search**, when asked for: code builds the brief from the state, and the search
    agent runs once. It searches, reads the results, and searches again with other words
    or a looser limit until it has enough, then submits recipe ids with a reason each.
@@ -398,6 +407,10 @@ See [Recipe image](#recipe-image).
    asks an image model for a picture of the dish. It starts together with the
    translation, so the turn takes the longer of the two. See
    [Recipe image](#recipe-image).
+6. **Remember**: code compares the diet restrictions, the ingredients to avoid, the
+   language and the recipe chosen with what was last saved for the person, and writes
+   them to the memory file when one differs. No model call. See
+   [Memory across sessions](#memory-across-sessions).
 
 A follow-up such as "something quicker" is a new search: the understand step turns it
 into a time limit below the recipes already shown, every earlier preference still
@@ -725,6 +738,139 @@ None of the three has text, a person or a hand in it.
 - **The lines about the image are in English** in every conversation, like the other
   lines the terminal command prints itself.
 
+### Memory across sessions
+
+The assistant has two kinds of memory, in two places.
+
+| | Conversation state | Memory of the person |
+|---|---|---|
+| Holds | Messages, preferences, recipes shown, recipe chosen, language | Diet restrictions, ingredients to avoid, language, recipes chosen, one line per session |
+| Lives | In the orchestrator's graph, in the process | In one SQLite file, `data/memory/memory.sqlite3` |
+| Lasts | One session | Until the person asks to forget it |
+| Read | By every step of every turn | Once, before the first message of a session |
+| Written | By every step of every turn | By the last step of a turn, when a value changed |
+
+The orchestrator owns both: no other component reads or writes the memory. A new
+session does not continue the previous conversation. It starts a new one that knows the
+person.
+
+**What is kept, and what is not.**
+
+| Kept for the person | Not kept |
+|---|---|
+| Low-carb, vegetarian, dairy-free | The messages |
+| Ingredients to avoid (20 at most) | Limits of time, carbohydrates and calories: they are about one dinner |
+| The language of the conversation | What was wanted ("Italian dinner") as a preference |
+| Recipes chosen: id, title, date (the last 10) | Recipes that were suggested and not chosen |
+| One line per session that searched or chose: date, what was looked for (the last 5) | Images: they are stored by recipe already |
+
+**How it is saved.** Every value above is a typed value of the conversation state, so
+code copies it. No model summarizes the session:
+
+- a summary would cost a call for every session, also one that learned nothing,
+- a summary is text, and code could not apply "vegetarian" from a sentence to a search,
+- a summary can state a preference the person never gave,
+- a terminal can be closed at any moment, so a session has no reliable end.
+
+The save runs at the end of each turn and writes only when a value differs from what
+was last saved, in one transaction. A session that is closed without warning has lost
+nothing. The memory follows the state: "I eat meat again" removes the vegetarian
+restriction from the memory in the same turn.
+
+**How it is used.** The remembered restrictions and ingredients become preferences of
+the new session before the first message, so the first search already applies them. The
+session starts in the remembered language. The model is told which recipes the person
+chose before (the 5 most recent) and what the last session looked for, so "the recipe I
+chose last time" can be presented again. It is read from the catalog like any choice,
+and its stored picture is reused at no cost.
+
+**The person sees it, and can delete it.** A returning person is welcomed with what is
+remembered, before any search uses it:
+
+```
+Welcome back! Here is what I remember from earlier sessions:
+- Diet: vegetarian
+- Ingredients to avoid: mushrooms
+- Last session (2026-12-17): you looked for "quick vegetarian dinner" and chose Fast Italian Vegetable Skillet.
+Tell me if any of this has changed, or ask me to forget it. What would you like to eat today?
+```
+
+Code writes the welcome. For a person who writes in another language it is translated
+and checked like any reply code writes. Two messages are about the memory itself:
+
+| The person writes | What happens |
+|---|---|
+| "What do you remember about me?" | Code lists the diet, the ingredients to avoid, the recipes chosen with their dates and what was looked for |
+| "Forget what you know about me" | Code deletes everything stored for the person and drops the restrictions from the session. What they say afterwards is remembered again |
+
+From the terminal, `--forget` does the same without a conversation, `--no-memory` runs
+with nothing read or saved, and `--user NAME` keeps two people apart:
+
+```bash
+.venv/bin/tastyai-chat --user ana
+```
+
+```bash
+.venv/bin/tastyai-chat --user ana --forget
+```
+
+**When the memory fails,** the conversation goes on. A file that cannot be read, or
+that a newer version wrote, gives the session of a new person, and the file is left
+untouched. A save that fails is reported with its reason and tried again by the next
+turn. The reply is never changed by it.
+
+**Why a file, and not something else.**
+
+| Alternative | Why not |
+|---|---|
+| The LangGraph SQLite checkpointer | It keeps the whole state after every step, which is the transcript: 67,321 characters for a 3-turn conversation, against 515 for the values kept here. It restores a session; it does not tell a new session who the person is |
+| A model-written summary of each session | See "How it is saved" |
+| The vector database | The facts are few and typed, and they are read by name, exactly. The local index is also open in another process |
+| An MCP server or an agent for the memory | One component uses it, at fixed moments. No model decides when |
+
+**Measured with the real models.**
+
+| | Value |
+|---|---:|
+| Model calls to read or save the memory | 0 |
+| The welcome in English | 0 model calls |
+| The welcome in Spanish | 1 model call, 1.1 seconds, about $0.0002 |
+| Input tokens the `memory` action adds to every understand call | 306 (3,626 to 3,932 for a greeting), $0.00003 |
+| Input tokens a returning person adds to each understand call | 114, with one chosen recipe and a last session |
+| One read of a person's memory, one save | 0.14 ms, 0.59 ms |
+| Kept after a session of 3 turns | 515 characters of JSON |
+
+In the live test the person wrote "I'm vegetarian and I don't eat mushrooms, a quick
+dinner please", chose the first recipe, and started a new session. They then wrote only
+"a pasta dinner please": the brief of that search held vegetarian and "mushrooms", and
+all 3 recipes suggested were vegetarian. "Show me again the recipe I chose last time"
+presented the recipe of the first session, and "forget what you know about me" left the
+memory empty. The same two sessions were held in the terminal, with the same result.
+
+**What to expect, and what not.**
+
+- **A restriction said for one dinner is remembered as lasting.** "A low-carb dinner
+  tonight" makes the next session low-carb. The welcome names it before any search, and
+  one sentence removes it.
+- **A name is not a proof.** Anyone on the machine can give another person's name, or
+  open the file. That is accepted for a command on your own machine; a hosted service
+  would need accounts.
+- **Everyone who gives no name shares one memory,** under the name `default`.
+- **Tastes that are not typed values are forgotten.** "I like it spicy" is not kept.
+- **When the model drops a restriction by mistake, the memory loses it too.** Code
+  cannot tell a mistake from "I eat meat again".
+- **Two terminals of the same person:** the one that saves last wins.
+- **The memory costs tokens, not calls.** Every understand call is 306 input tokens
+  longer because of the new action, and 114 more for a returning person. A welcome in
+  another language than English costs one model call and about a second before the
+  person has typed anything.
+- **One more action for the model to choose from.** It could change how another message
+  is understood. All 18 earlier live tests were run again and pass.
+- **A choice is saved when its reply is sent.** A program stopped while the picture of
+  a chosen recipe is being made loses that choice.
+- **The memory can name a recipe the catalog no longer has,** after the catalog is
+  rebuilt. Asking for it then answers that the recipe could not be loaded.
+
 ### What the model decides and what code guarantees
 
 A model can ignore an instruction, so every rule that must always hold is code.
@@ -755,6 +901,13 @@ A model can ignore an instruction, so every rule that must always hold is code.
 | An image costs at most 2 requests and 60 seconds | Counted by the image function, every attempt included; a paid request is never repeated |
 | Only a picture is stored and reported | The answer must be a complete PNG with a shorter side of 512 pixels or more |
 | A failed image never changes the reply | The image step writes its own result and nothing else in the state |
+| Only named values are remembered | The save takes seven named values from the state and drops anything else it is given. No message is stored |
+| What is remembered is what the person stated | Code copies typed values of the state. No model writes or summarizes the memory |
+| The person sees what is remembered | Code writes the welcome and the answer to "what do you remember about me?" from the stored values |
+| Forgetting deletes | Code deletes every row of the person and drops the restrictions from the session. The model only recognizes the request |
+| A recipe from an earlier session is the catalog's | The memory gives its id; the recipe is read with `get_recipe` like any choice |
+| The memory never breaks a turn | The store returns a result for every failure, and the save runs after the reply is written |
+| One person never gets another's memory | A name holds letters, digits, hyphens and underscores only, and every query is by that name |
 
 When something fails, the conversation continues: a failed model call is retried once
 and then answered with a short apology, output that does not match its record is sent
@@ -828,8 +981,7 @@ What is still wrong in the list above is described under
 
 ### Not built yet
 
-The assistant has no memory between sessions, and its runs are not traced or evaluated
-yet. Each of these is a later change.
+The runs of the assistant are not traced or evaluated yet. That is a later change.
 
 ## Tests
 
@@ -837,10 +989,10 @@ yet. Each of these is a later change.
 .venv/bin/pytest
 ```
 
-There are 577 tests, one or more per scenario in the specs. A plain `pytest` runs 559
+There are 696 tests, one or more per scenario in the specs. A plain `pytest` runs 676
 of them and spends nothing.
 
-- **532 need no dataset and no API key.**
+- **649 need no dataset and no API key.**
   - The pipeline tests run on a small fixture: 1,000 sampled rows plus 15 hand-written
     rows that cover every cleaning scenario. They include a full pipeline run on the
     fixture and a check that two runs give an identical catalog.
@@ -867,6 +1019,12 @@ of them and spends nothing.
     picture, or no answer at all. The pictures are real PNG files built in the test. The
     description is checked as a pure function. Whole turns run with the scripted model
     and a stand-in for the image function, and the terminal command with both.
+  - The memory tests use a real memory file in a temporary folder and a clock the test
+    sets: the limits, two people, a save that fails half way, a file that is not a
+    memory file, one from a newer version, a folder that cannot be written and a file
+    another program holds. A test of two sessions creates two conversations on the same
+    file, so nothing but the file goes from one to the other. The terminal command is
+    run twice in one test.
 - **27 are marked `full_data`:** they check the real catalog and index (required fields,
   demo coverage, the share of unknown time, the recipes that were wrongly quick, English
   and Spanish queries, filters, lookup by id, search time under 300 ms, a description of
@@ -874,17 +1032,19 @@ of them and spends nothing.
   server on the real index (started over stdio, Spanish query,
   median tool search time under 500 ms). They are skipped when `data/` has not been
   built.
-- **18 are marked `live`:** they call the real models through OpenRouter and spend
-  credit (about four and a half cents for all of them: $0.028 in model calls and $0.016
-  for two images), so they are skipped unless asked for.
+- **20 are marked `live`:** they call the real models through OpenRouter and spend
+  credit (about six cents for all of them: $0.042 in model calls and $0.016 for two
+  images), so they are skipped unless asked for.
   - One generates a real image of a demo recipe, and the demo conversation in English
     generates the image of the recipe chosen. Both write into a temporary folder.
-  - Nine are in English: the demo request for the search agent, the demo conversation
+  - Ten are in English: the demo request for the search agent, the demo conversation
     (request, refinement, choice), a conversation with a comparison question, four
-    understanding checks and two checks of the choice between comparing and searching.
-  - Eight are in other languages: the demo conversation in Spanish, an ingredient to
-    avoid in Portuguese, a change of language in the middle of a conversation, and five
-    checks of one message each.
+    understanding checks, two checks of the choice between comparing and searching, and
+    two sessions of one person: the second session is welcomed with what the first
+    learned, searches with it, presents the recipe of last time and then forgets.
+  - Nine are in other languages: the demo conversation in Spanish, an ingredient to
+    avoid in Portuguese, a change of language in the middle of a conversation, five
+    checks of one message each, and a returning person welcomed in Spanish.
 
 To run the live tests, with `OPENROUTER_API_KEY` in `.env`:
 
@@ -909,11 +1069,12 @@ src/tastyai/agents/
   orchestrator.py              The orchestrator: one turn as a graph, the conversation state
   language.py                  The conversation language, the translation step and its check
   image.py                     The image of a chosen recipe: the description, the request, the check
+  memory.py                    What is kept about a person between sessions: the SQLite file
   search_agent.py              The search agent: the loop of model and tools
   checks.py                    Code that checks what the search agent's model proposes
   records.py                   Preferences, brief, result and state records
   comparison.py                Comparison questions: which recipes are meant, the text of the answer
-  render.py                    Replies written by code: suggestions, the full recipe, fixed replies
+  render.py                    Replies written by code: suggestions, the full recipe, the welcome, fixed replies
   prompts.py                   The system prompts
   llm.py                       OpenRouter setup; every model call, counted and logged
   tools.py                     The connection to the recipes MCP server

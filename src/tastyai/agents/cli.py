@@ -3,6 +3,10 @@
 When the person chooses a recipe, the command also says where the image of the
 dish is (add-recipe-image D12). `--no-images` runs without images, `--open-images`
 opens each image with the viewer of the system.
+
+The command remembers a few things about the person between runs (add-session-memory
+D16): `--user NAME` says who is talking, `--no-memory` runs without reading or
+saving anything, and `--forget` deletes what is remembered for the person and stops.
 """
 
 from __future__ import annotations
@@ -22,14 +26,17 @@ import httpx
 from tastyai.agents import render
 from tastyai.agents.image import Illustrator
 from tastyai.agents.llm import ConfigError, Models, api_key, load_env, make_models
+from tastyai.agents.memory import InvalidName, MemoryStore, clean_name
 from tastyai.agents.orchestrator import SEARCHING, Conversation, Illustrate
 from tastyai.agents.search_agent import SearchAgent
 from tastyai.agents.tools import ToolsUnavailable, open_recipe_tools
+from tastyai.data import settings as S
 from tastyai.data.settings import Paths
 from tastyai.recipes_mcp.__main__ import missing_index_message
 
 EXIT_NOT_READY = 2  # the API key or the search index is missing
 EXIT_NO_TOOLS = 3  # the recipes MCP server could not be started
+EXIT_MEMORY = 4  # the memory of a person could not be deleted
 END_WORDS = {"exit", "quit"}
 STARTING = "Starting the recipe tools (about 10 seconds)..."
 SEARCHING_LINE = "Searching recipes..."
@@ -38,6 +45,11 @@ HOW_TO_END = 'Type "exit" to end.'
 GENERATING_LINE = "Generating an image of the dish..."
 IMAGE_LINE = "Image of the dish: {path}"
 NO_IMAGE_LINE = "No image could be generated for this recipe."
+
+# The lines about the memory, also in English: the command says them, not the assistant.
+FORGOTTEN_LINE = 'Deleted everything that was remembered for "{user}".'
+NOTHING_TO_FORGET_LINE = 'Nothing is remembered for "{user}".'
+FORGET_FAILED_LINE = 'The memory of "{user}" could not be deleted ({reason}). The file was left as it is: {path}'
 
 log = logging.getLogger("tastyai.agents")
 
@@ -72,6 +84,25 @@ def open_with_viewer(path: str) -> None:
         log.warning("the image could not be opened: %s", e)
 
 
+def forget(paths: Paths, user: str, write: Callable[[str], None]) -> bool:
+    """Delete what is remembered for a person and say so. Needs no key, no index and no recipe tools.
+
+    Returns False when the memory could not be deleted.
+    """
+    store = MemoryStore(paths.memory)
+    if not paths.memory.exists():  # nothing to delete, and no reason to create the file
+        write(NOTHING_TO_FORGET_LINE.format(user=user))
+        return True
+    before = store.read(user)
+    result = store.forget(user)
+    if result.status != "saved":
+        write(FORGET_FAILED_LINE.format(user=user, reason=result.reason or "error", path=paths.memory))
+        return False
+    known = before.has_something or bool(before.language)
+    write((FORGOTTEN_LINE if known else NOTHING_TO_FORGET_LINE).format(user=user))
+    return True
+
+
 async def chat(
     paths: Paths,
     models: Models,
@@ -80,11 +111,14 @@ async def chat(
     log_file: Path | None = None,
     illustrator: Illustrate | None = None,
     open_file: Callable[[str], None] | None = None,
+    memory: MemoryStore | None = None,
+    user: str = S.MEMORY_DEFAULT_USER,
 ) -> None:
     """Start the recipe tools, talk until the person leaves, then stop the tools.
 
     Without an `illustrator` the conversation has no images. With `open_file`, each
-    image that was made is opened with it.
+    image that was made is opened with it. Without a `memory` nothing is read or
+    saved between runs; with one, a returning `user` is welcomed with what is remembered.
     """
     write(STARTING)
     async with open_recipe_tools(paths, log_file=log_file) as tools:
@@ -95,9 +129,12 @@ async def chat(
             tools,
             translator=models.translator,
             illustrator=illustrator,
+            memory=memory,
+            user=user,
             on_event=lambda event: write(SEARCHING_LINE) if event == SEARCHING else None,
         )
-        write(f"\n{render.GREETING}\n{HOW_TO_END}")
+        welcome = await conversation.start()  # the greeting, or what is remembered for a returning person
+        write(f"\n{welcome.text}\n{HOW_TO_END}")
         while True:
             try:
                 text = (await asyncio.to_thread(read, "\nyou> ")).strip()
@@ -137,6 +174,8 @@ def main(
 ) -> None:
     """Run the command. `models`, `illustrator` and `open_file` are for tests.
 
+    The memory is on unless `--no-memory` is given: it is a file in the data folder.
+
     The image function is made here together with the models. A caller that gives
     its own models gets images only when it also gives an image function, so that a
     test never reaches the real image service by accident.
@@ -152,7 +191,21 @@ def main(
     parser.add_argument(
         "--open-images", action="store_true", help="open each generated image with the viewer of the system"
     )
+    parser.add_argument(
+        "--user",
+        default=S.MEMORY_DEFAULT_USER,
+        metavar="NAME",
+        help=f"who is talking: what is remembered between runs is kept under this name (default: {S.MEMORY_DEFAULT_USER})",
+    )
+    parser.add_argument("--no-memory", action="store_true", help="remember nothing: read and save no memory")
+    parser.add_argument(
+        "--forget", action="store_true", help="delete what is remembered for --user and stop, without a conversation"
+    )
     args = parser.parse_args(argv)
+    try:
+        user = clean_name(args.user)
+    except InvalidName as e:
+        parser.error(str(e))
 
     logging.basicConfig(
         level=logging.INFO if args.verbose else logging.WARNING,
@@ -161,6 +214,12 @@ def main(
     )
     load_env()
     paths = Paths(args.data_dir) if args.data_dir else Paths()
+
+    if args.forget:  # before anything that needs a key, the index or the recipe tools
+        if not forget(paths, user, write):
+            sys.exit(EXIT_MEMORY)
+        return
+    memory = None if args.no_memory else MemoryStore(paths.memory)
 
     if models is None:
         try:
@@ -183,7 +242,9 @@ def main(
         log_file = Path(name)
     try:
         asyncio.run(
-            chat(paths, models, read, write, log_file, illustrator, open_file if args.open_images else None)
+            chat(
+                paths, models, read, write, log_file, illustrator, open_file if args.open_images else None, memory, user
+            )
         )
     except ToolsUnavailable as e:
         print(e, file=sys.stderr)

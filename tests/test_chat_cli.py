@@ -1,6 +1,7 @@
 """The `tastyai-chat` command (spec conversation-orchestrator; tasks 12.x)."""
 
 import os
+import shutil
 import subprocess
 import sys
 
@@ -8,8 +9,16 @@ import pytest
 
 from tastyai.agents import cli, render
 from tastyai.agents.llm import Models
+from tastyai.agents.memory import MemoryStore
 from tastyai.data import settings as S
 from tests.scripted import call, compare, latest, reply_text, scripted, submit_found, understand
+
+
+@pytest.fixture(autouse=True)
+def nobody_remembered(request):
+    """The tests share one data folder: each starts with no memory in it (add-session-memory)."""
+    if "small_index" in request.fixturenames:
+        shutil.rmtree(request.getfixturevalue("small_index")["child"].memory.parent, ignore_errors=True)
 
 
 def server_running(paths) -> bool:
@@ -316,3 +325,119 @@ def test_the_command_makes_the_image_function_with_the_models(monkeypatch, tmp_p
     with pytest.raises(SystemExit):  # no index in this folder
         cli.main(["--data-dir", str(tmp_path)], read=lambda _: "exit", write=lambda _: None)
     assert asked == [tmp_path / "images"]
+
+
+# ================================================================ memory across sessions (add-session-memory 10.x)
+
+VEGETARIAN = "- Diet: vegetarian"
+
+
+def stating_a_restriction():
+    return Models(
+        orchestrator=scripted(understand("answer", reply="Noted, vegetarian it is.", vegetarian=True)), search=scripted()
+    )
+
+
+def run_once(paths, typed, models=None, options=()):
+    """One run of the command on the data folder; returns what it printed."""
+    terminal = Terminal(*typed)
+    cli.main(
+        ["--data-dir", str(paths.data_dir), *options],
+        models=models or Models(orchestrator=scripted(), search=scripted()),
+        read=terminal.read,
+        write=terminal.write,
+    )
+    return terminal.printed
+
+
+@pytest.mark.slow
+def test_a_returning_person(small_index):
+    """Scenario "A returning person" (10.1, 10.5): the welcome is printed in place of the greeting."""
+    paths = small_index["child"]
+    first = run_once(paths, ["I'm vegetarian", "exit"], stating_a_restriction(), ["--user", "ana"])
+    assert render.GREETING in first[1] and "Welcome back" not in first[1]
+    second = run_once(paths, ["exit"], options=["--user", "Ana"])  # upper and lower case are one person
+    assert second[0] == cli.STARTING and second[1].startswith(f"\n{render.WELCOME_BACK}")
+    assert VEGETARIAN in second[1] and second[1].endswith(cli.HOW_TO_END) and render.GREETING not in second[1]
+
+
+@pytest.mark.slow
+def test_no_name_given(small_index):
+    """Scenario "No name given": everyone without a name is one person."""
+    paths = small_index["child"]
+    run_once(paths, ["I'm vegetarian", "exit"], stating_a_restriction())
+    assert MemoryStore(paths.memory).read(S.MEMORY_DEFAULT_USER).vegetarian
+    assert VEGETARIAN in run_once(paths, ["exit"])[1]
+
+
+@pytest.mark.slow
+def test_two_names(small_index):
+    """Scenario "Two names"."""
+    paths = small_index["child"]
+    run_once(paths, ["I'm vegetarian", "exit"], stating_a_restriction(), ["--user", "ana"])
+    bruno = run_once(paths, ["exit"], options=["--user", "bruno"])
+    assert render.GREETING in bruno[1] and "vegetarian" not in bruno[1]
+
+
+@pytest.mark.parametrize("name", ["../ana", "ana maria", "a" * 41])
+def test_a_name_that_is_not_accepted(name, tmp_path, capsys):
+    """Scenario "A name that is not accepted": the command stops before it reads or starts anything."""
+    with pytest.raises(SystemExit) as stopped:
+        cli.main(["--data-dir", str(tmp_path), "--user", name], models=chat_models(), read=lambda _: "exit", write=lambda _: None)
+    assert stopped.value.code == 2
+    assert "letters, digits, hyphens and underscores, at most 40 characters" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == []
+
+
+@pytest.mark.slow
+def test_run_without_memory(small_index):
+    """Scenario "Run without memory": nothing is written, and nothing that is there is read."""
+    paths = small_index["child"]
+    printed = run_once(paths, ["I'm vegetarian", "exit"], stating_a_restriction(), ["--no-memory"])
+    assert render.GREETING in printed[1] and not paths.memory.exists() and not paths.memory.parent.exists()
+
+    MemoryStore(paths.memory).save(S.MEMORY_DEFAULT_USER, {"dairy_free": True})
+    before = paths.memory.read_bytes()
+    printed = run_once(paths, ["I'm vegetarian", "exit"], stating_a_restriction(), ["--no-memory"])
+    assert render.GREETING in printed[1] and "Welcome back" not in printed[1]
+    assert paths.memory.read_bytes() == before
+
+
+def test_deleting_the_memory(tmp_path, monkeypatch):
+    """Scenario "Deleting the memory": no API key, no search index, no recipe tools, no conversation."""
+    paths = S.Paths(tmp_path)
+    store = MemoryStore(paths.memory)
+    store.save("ana", {"vegetarian": True, "chosen": {"id": "r1", "title": "Bean Chili"}, "session": {"session_id": "s1"}})
+    store.save("bruno", {"dairy_free": True})
+
+    def never(*_, **__):
+        raise AssertionError("the command started something it does not need")
+
+    for name in ("make_models", "make_illustrator", "open_recipe_tools", "chat"):
+        monkeypatch.setattr(cli, name, never)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    assert not paths.qdrant.exists()  # the command would stop here if it went on to a conversation
+    printed = []
+    cli.main(["--data-dir", str(tmp_path), "--user", "ana", "--forget"], read=never, write=printed.append)
+    assert printed == ['Deleted everything that was remembered for "ana".']
+    assert not store.read("ana").has_something and store.read("bruno").dairy_free
+
+    cli.main(["--data-dir", str(tmp_path), "--user", "ana", "--forget"], read=never, write=printed.append)
+    assert printed[-1] == 'Nothing is remembered for "ana".'
+
+
+def test_deleting_with_no_memory_file_creates_none(tmp_path):
+    printed = []
+    cli.main(["--data-dir", str(tmp_path), "--forget"], write=printed.append)
+    assert printed == ['Nothing is remembered for "default".'] and list(tmp_path.iterdir()) == []
+
+
+def test_a_memory_that_cannot_be_deleted(tmp_path, capsys):
+    paths = S.Paths(tmp_path)
+    paths.memory.parent.mkdir(parents=True)
+    paths.memory.write_bytes(b"not a memory file " * 50)
+    printed = []
+    with pytest.raises(SystemExit) as stopped:
+        cli.main(["--data-dir", str(tmp_path), "--user", "ana", "--forget"], write=printed.append)
+    assert stopped.value.code == cli.EXIT_MEMORY and "could not be deleted (unreadable)" in printed[0]
+    assert paths.memory.read_bytes() == b"not a memory file " * 50

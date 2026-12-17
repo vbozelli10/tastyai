@@ -120,7 +120,9 @@ class SearchResult(BaseModel):
     detail: str = Field(default="", description="Why the search failed, when it did.")
 
 
-Action = Literal["answer", "ask", "search", "present", "compare", "decline"]
+Action = Literal["answer", "ask", "search", "present", "compare", "memory", "decline"]
+# What a message about the memory asks for (add-session-memory, design D12).
+MemoryRequest = Literal["", "show", "forget"]
 # What a comparison question can be about (add-recipe-comparison, design D2).
 Aspect = Literal[
     "time", "prep_time", "servings", "calories", "protein", "carbs", "fat",
@@ -137,16 +139,24 @@ class Understanding(BaseModel):
         description=(
             "answer: reply directly. ask: ask one clarifying question. search: look for recipes. "
             "present: the person chose one of the recipes shown. compare: a question about recipes "
-            "already shown. decline: the request is not about food."
+            "already shown. memory: a message about what is remembered of the person. "
+            "decline: the request is not about food."
         )
     )
     preferences: Preferences = Field(description="The complete, updated preferences after this message.")
     chosen_id: str | None = Field(
-        default=None, description="For the action present: the id of the recipe the person chose, from the recipes shown."
+        default=None,
+        description="For the action present: the id of the recipe the person chose, shown or chosen earlier.",
     )
     reply: str = Field(
         default="",
-        description="For answer, ask and decline: the full reply to the person. Empty for search, present and compare.",
+        description=(
+            "For answer, ask and decline: the full reply to the person. Empty for search, present, compare and memory."
+        ),
+    )
+    memory_request: MemoryRequest = Field(
+        default="",
+        description="For the action memory: show or forget. Empty for every other action.",
     )
     compare_ids: list[str] = Field(
         default_factory=list,
@@ -174,7 +184,7 @@ class Understanding(BaseModel):
         ),
     )
 
-    @field_validator("language", mode="before")
+    @field_validator("language", "memory_request", mode="before")
     @classmethod
     def _no_language(cls, value: Any) -> str:
         """A model that leaves the field out writes null: that is "no language", not an invalid record."""
@@ -223,6 +233,13 @@ class ConversationState(TypedDict, total=False):
     # The image of a chosen recipe (add-recipe-image, design D2, D10)
     presented: dict[str, Any] | None  # the record `present` wrote out this turn, for the image step
     image: dict[str, Any] | None  # the image result of this turn; None when no image was asked for
+    # Memory across sessions (add-session-memory, design D6, D7, D15). Absent in a conversation without memory.
+    session_id: str
+    remembered: dict[str, Any]  # what the memory file holds for the person: read at the start, updated by each save
+    memory_saved: dict[str, Any]  # the values last saved, to tell whether a turn has something new to save
+    session_active: bool  # a search was made or a recipe chosen: the session gets its record
+    memory_request: str  # reset each turn: what a message about the memory asked for
+    memory: dict[str, Any] | None  # reset each turn: what happened to the memory
 
 
 def new_state() -> dict[str, Any]:

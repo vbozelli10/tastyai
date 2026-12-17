@@ -88,6 +88,13 @@ def understand(
     )
 
 
+def about_memory(request: str, language: str | None = None, **preferences: Any) -> AIMessage:
+    """The orchestrator's first step for a message about the memory: "show" or "forget"."""
+    return call(
+        "understand", action="memory", preferences=preferences, memory_request=request, **_language(language)
+    )
+
+
 def compare(
     ids: Any = (), aspect: str = "all", other_aspect: str = "", language: str | None = None, **preferences: Any
 ) -> AIMessage:
