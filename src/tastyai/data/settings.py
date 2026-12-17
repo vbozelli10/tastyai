@@ -45,6 +45,9 @@ CATALOG_SIZE = 30_000
 
 # --- Time (D7) ------------------------------------------------------------
 OVERNIGHT_MINUTES = 480
+VAGUE_MINUTES = 5  # "a few minutes", "several minutes" (fix-unreliable-total-time D3)
+# A recipe of these meal types whose directions cook nothing has incomplete directions (same change, D2)
+MAIN_DISH_MEAL_TYPES = ("dinner",)
 PREP_BASE_MINUTES = 5
 PREP_PER_INGREDIENT_MINUTES = 1
 PREP_MAX_MINUTES = 30
@@ -100,6 +103,8 @@ ORCHESTRATOR_MAX_MODEL_CALLS = 3  # per message from the person
 COMPARE_MIN_RECIPES = MIN_COMPARE_RECIPES
 COMPARE_MAX_RECIPES = MAX_COMPARE_RECIPES
 COMPARISON_MAX_MODEL_CALLS = 2
+# The limit for "something quicker" when no suggestion has a known time (fix-unreliable-total-time D10)
+QUICKER_DEFAULT_MAX_MINUTES = DEMO_QUICK_MAX_MINUTES
 DEFAULT_RECIPES_WANTED = 3
 MIN_RECIPES_WANTED = 1
 MAX_RECIPES_WANTED = 5

@@ -40,7 +40,8 @@ def _join(items: list[str]) -> str:
     return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
-def describe(cuisine: str, meal_type: str, ner: list[str], directions: list[str], minutes: int) -> str:
+def describe(cuisine: str, meal_type: str, ner: list[str], directions: list[str], minutes: int | None) -> str:
+    """One sentence on the dish. `minutes` is None when the time is unknown: no time is given then."""
     dish = _MEAL_PHRASE.get(meal_type, "dish")
     if cuisine != "other":
         dish = f"{_CUISINE_NAME.get(cuisine, cuisine.title())} {dish}"
@@ -50,4 +51,4 @@ def describe(cuisine: str, meal_type: str, ner: list[str], directions: list[str]
         text += f" made with {_join(ingredients)}"
     method = cooking_method(directions)
     text += f", cooked {method}" if method else ", no cooking needed"
-    return text + f", ready in about {minutes} minutes."
+    return text + (f", ready in about {minutes} minutes." if minutes is not None else ".")

@@ -43,7 +43,8 @@ def test_search_then_get_then_compare(real_mcp):
     assert recipe["ingredients"] and recipe["directions"] and recipe["link"]
     comparison = real_mcp.call("compare_recipes", recipe_ids=ids).structured_content
     assert [r["id"] for r in comparison["recipes"]] == ids
-    assert comparison["fastest_id"] == min(found, key=lambda r: r["total_minutes"])["id"]
+    timed = [r for r in found if r["time_known"]]  # a recipe with unknown time is never the fastest
+    assert comparison["fastest_id"] == (min(timed, key=lambda r: r["total_minutes"])["id"] if timed else None)
 
 
 QUERIES = [

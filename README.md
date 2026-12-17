@@ -14,15 +14,18 @@ then archived.
 | Recipes MCP server (search, get, compare tools) | Done |
 | Orchestrator and search agents, conversation in the terminal | Done |
 | Comparison questions about the recipes suggested | Done |
+| Total time marked unknown when the recipe does not state it | Done |
 | Language detection, recipe image, memory across sessions | Not started |
 | Tracing and evaluation suite | Not started |
 | Chat interface | Not started |
 
-This README documents the four changes built so far: `add-recipe-data-pipeline`
+This README documents the five changes built so far: `add-recipe-data-pipeline`
 (everything from the raw dataset to a searchable catalog of 30,000 recipes),
 `add-recipes-mcp-server` (that search offered to agents as tools),
-`add-conversation-agents` (the two agents that hold a conversation and find recipes)
-and `add-recipe-comparison` (questions about the recipes already suggested).
+`add-conversation-agents` (the two agents that hold a conversation and find recipes),
+`add-recipe-comparison` (questions about the recipes already suggested) and
+`fix-unreliable-total-time` (a recipe's time is a number only when its directions give
+one).
 
 ## What the pipeline does
 
@@ -66,7 +69,8 @@ dataset is never embedded as a whole.
 
 | Field | How it is worked out |
 |---|---|
-| `total_minutes` | Durations stated in the directions (ranges use the upper end, "overnight" is 480) plus a preparation estimate of 5 minutes + 1 per ingredient, capped at 30. Steps starting "Meanwhile" are not added twice. |
+| `total_minutes` | Durations stated in the directions (ranges use the upper end, "overnight" is 480) plus a preparation estimate of 5 minutes + 1 per ingredient, capped at 30. Steps starting "Meanwhile" are not added twice. Empty when the time is unknown. |
+| `time_known`, `time_source` | False when the time cannot be trusted; see [Total time, or unknown](#total-time-or-unknown). The source says where the time comes from (`stated`, `preparation`) or why it is unknown (`no_duration`, `no_amount`, `no_cooking`). |
 | `servings`, `servings_source` | The number stated in the recipe; otherwise total weight ÷ 400 g, kept between 1 and 12; otherwise 4. The source says which (`stated`, `weight`, `default`). |
 | `kcal`, `protein_g`, `carbs_g`, `fat_g` (per serving) | Each ingredient line is parsed into quantity, unit and name, matched to a USDA FoodData Central food, and converted to grams. |
 | `nutrition_known` | False when fewer than 70% of a recipe's ingredients match a USDA food; the four nutrition fields are then empty rather than guessed. |
@@ -74,12 +78,61 @@ dataset is never embedded as a whole.
 | `vegetarian`, `dairy_free` | Keyword rules over the ingredients (chicken broth is not vegetarian; almond milk and peanut butter are dairy-free). |
 | `cuisine`, `cuisine_source` | Keyword rules combined with embedding similarity to a short description of each cuisine. Below the score threshold the cuisine is the default `american` and the source is `default`. |
 | `meal_type` | Same method: dinner, side, dessert, sauce, salad, soup, bread, breakfast, appetizer, drink or other. |
-| `description` | A template, for example "Italian main dish made with tomatoes, olive oil and garlic, cooked in a skillet, ready in about 12 minutes." |
+| `description` | A template, for example "Italian main dish made with tomatoes, olive oil and garlic, cooked in a skillet, ready in about 12 minutes." The time is left out when it is unknown. |
 
 The ingredient-to-USDA mapping covers the 1,500 most frequent ingredient names (85% of
 all ingredient occurrences in the pool). It is stored in
 `src/tastyai/data/resources/ingredient_usda_map.csv`; the top 200 rows were reviewed by
 hand.
+
+### Total time, or unknown
+
+A recipe's time is the sum of the durations in its directions plus the preparation
+estimate. When no duration can be read, that sum is the preparation estimate alone, and
+a lasagna that bakes "until bubbly" would be listed at 13 minutes. So the time is marked
+**unknown**, with no number, in three cases:
+
+| Case | Example | `time_source` |
+|---|---|---|
+| The directions cook or wait, and no duration can be read | "Layer the noodles and the sauce. Bake until bubbly." | `no_duration` |
+| A duration has no amount | "Brown the beef 5 minutes. Simmer several hours." | `no_amount` |
+| A main dish whose directions cook nothing | A dinner with only "Beat 2 eggs and mix into cottage cheese. Set aside." | `no_cooking` |
+
+The third case catches directions that are incomplete in the dataset: a note, a link
+to another site, or the first step only. Any other recipe that only mixes and serves (a
+dip, a dressing, a salad, a drink) keeps the preparation estimate, because there is
+nothing to wait for (`preparation`). Every other recipe has `stated`.
+
+- **Cooking and waiting words** are a list in `keywords.py`: bake, simmer, boil, fry,
+  chill, refrigerate, marinate, "let rise", cookware such as "pan" and "skillet", and
+  about fifty more. Verb forms count, not "cooked" or "baked": "add the cooked chicken"
+  and "brown sugar" are not cooking steps.
+- **More durations are read than before:** "an hour", "half an hour", "15 more
+  minutes", "1 full hour", "30 seconds" and "a few minutes" (counted as 5).
+- **Typing problems are repaired first:** "l0 hours" is 10 hours, "11/2 hours" is
+  1 1/2, "1-1/2 hours" is 1 1/2 and "15/20 minutes" is 15 to 20.
+- **Days are not read:** "keeps for 3 days" and "1 day ahead" are far more common than
+  "refrigerate for 2 days".
+
+What the rules changed, measured against the catalog built before them (the same
+30,000 recipes; every field other than time and description is identical):
+
+| | Before | Now |
+|---|---:|---:|
+| Recipes listed at 15 minutes or less | 6,229 | 2,584 |
+| Low-carb Italian dinners at 15 minutes or less | 414 | 80 |
+| Low-carb Italian dinners at 30 minutes or less | 1,168 | 749 |
+| Median total time | 36 min | 45 min |
+
+- **4,524 recipes lost a time that could not be trusted.** Most of the recipes that
+  looked quickest were among them.
+- **2,961 recipes got a different time**, 2,953 of them a longer one, from durations
+  that were not read before. The roast beef whose directions say "Cook at least l0
+  hours" went from 9 minutes to 609.
+
+Unknown time works like unknown nutrition everywhere else: a search with a time limit
+never returns such a recipe, the compare tool leaves it out when it names the fastest,
+and the assistant writes "time not stated" instead of a number.
 
 ## Results
 
@@ -87,8 +140,13 @@ From `data/catalog/quality_report.md`, which is regenerated on every run:
 
 - **Nutrition is known for 96.3%** of catalog recipes.
 - **7,297 recipes are low-carb**, 14,652 vegetarian and 12,580 dairy-free.
-- **2,640 Italian low-carb dinners**, 1,168 of them ready in 30 minutes or less. This
-  is the scenario the demo uses, so the pipeline checks it on every run.
+- **Total time is known for 84.9%** of catalog recipes: read from the directions for
+  78.2%, and the preparation estimate for the 6.7% with nothing to cook. It is unknown
+  for 15.1% (4,524 recipes): 4,006 cook or wait without a duration, 369 give a duration
+  without an amount and 149 are main dishes whose directions cook nothing.
+- **2,640 Italian low-carb dinners**, 749 of them ready in 30 minutes or less with a
+  known time. This is the scenario the demo uses, so the pipeline checks it on every
+  run.
 - **Label accuracy** against 100 recipes labeled by hand: cuisine 84%, meal type 72%.
   The cuisine rules were tuned on that same sample, so 84% is optimistic for other
   recipes.
@@ -193,9 +251,10 @@ search.close()
 ```
 
 - **Filters:** `max_total_minutes`, `max_carbs_g`, `max_kcal`, `low_carb`, `vegetarian`,
-  `dairy_free`. Nutrition limits never match a recipe whose nutrition is unknown.
+  `dairy_free`. Nutrition limits never match a recipe whose nutrition is unknown, and a
+  time limit never matches a recipe whose time is unknown.
 - **Each result has:** `id`, `title`, `description`, `cuisine`, `meal_type`,
-  `total_minutes`, `servings`, `nutrition_known`, `kcal`, `protein_g`, `carbs_g`, `fat_g`,
+  `time_known`, `total_minutes` (empty when unknown), `servings`, `nutrition_known`, `kcal`, `protein_g`, `carbs_g`, `fat_g`,
   the three diet flags and `score`. That is enough to compare two recipes without another
   lookup.
 - **No match** returns an empty list. The default limit is 10.
@@ -221,10 +280,13 @@ it exits with a message naming `tastyai-data run all`.
 |---|---|---|
 | `search_recipes` | `query` (any language, required), `max_total_minutes`, `max_carbs_g`, `max_kcal`, `low_carb`, `vegetarian`, `dairy_free`, `limit` (1 to 25, default 10) | `recipes` (best match first, without ingredients and directions) and `count` |
 | `get_recipe` | `recipe_id` | The complete record: ingredients, directions, source link, time, servings, nutrition, diet flags |
-| `compare_recipes` | `recipe_ids` (2 to 5) | Each recipe's time, servings, nutrition and diet flags, plus `fastest_id`, `fewest_carbs_id` and `fewest_kcal_id` |
+| `compare_recipes` | `recipe_ids` (2 to 5) | Each recipe's time, servings, nutrition and diet flags, plus `fastest_id`, `fewest_carbs_id` and `fewest_kcal_id`. Each of the three is empty when no recipe has that value |
 
 - **Results are structured:** every tool returns named fields, so an agent reads
   `total_minutes` as a number instead of parsing a sentence.
+- **Unknown is a value:** a recipe with `time_known` false has no `total_minutes`, and
+  one with `nutrition_known` false has no nutrition values. Neither can be shown by
+  mistake.
 - **Nothing matched is not an error:** `search_recipes` returns an empty list with
   `count` 0, and the agent can loosen a limit and try again.
 - **Mistakes get a message the agent can act on:** an unknown id ("Recipe rnlg-999 was
@@ -341,7 +403,9 @@ This is the reply the real model gave in a live test. Only the first and the las
 sentence were written by the model.
 
 **What can be compared:** total time, servings, calories, protein, carbohydrates, fat,
-and whether a recipe is low-carb, vegetarian or dairy-free. A question that names no
+and whether a recipe is low-carb, vegetarian or dairy-free. A recipe whose time is
+unknown is listed as "time not stated" and left out of the answer to "which is
+quicker?". A question that names no
 aspect gets time, servings and nutrition side by side. For anything else (taste, price)
 the assistant says it has no information and lists what it can compare.
 
@@ -385,6 +449,8 @@ A model can ignore an instruction, so every rule that must always hold is code.
 | Numbers in a comparison are the catalog's | Values come from `compare_recipes` or `get_recipe`, differences are computed by code, and a model sentence with a digit is replaced |
 | Only recipes that were shown are compared | Ids the model names are checked against the recipes shown before any tool is called |
 | A comparison does not change the next search | Preferences returned with a comparison are ignored |
+| A time the catalog does not know is never shown | Code writes "time not stated"; the model sees "time unknown" and no number for that recipe |
+| A quicker option has a time that can be trusted | A search with a time limit returns only recipes with a known time, and the search agent's checks drop any other |
 | A comparison costs at most 2 model calls | When the first call needed a retry, the sentences call is skipped and fixed sentences are used |
 
 When something fails, the conversation continues: a failed model call is retried once
@@ -399,21 +465,21 @@ $0.50 per million output tokens on OpenRouter on 2026-12-16):
 
 | Live test | Model calls | Input tokens | Output tokens | Cost |
 |---|---|---|---|---|
-| Search agent, demo request (1 search, then submit) | 2 | 7,111 | 474 | $0.0009 |
-| Demo conversation: request, "something quicker", choice | 9 | 26,652 | 1,636 | $0.0035 |
-| Four understanding checks (one call each) | 4 | 12,125 | 781 | $0.0016 |
-| Conversation with a comparison: request, comparison question | 6 | 15,738 | 986 | $0.0021 |
-| Comparing or searching: two follow-up questions | 7 | 15,905 | 1,060 | $0.0021 |
-| **All nine tests** | **28** | **77,531** | **4,937** | **$0.0102** |
+| Search agent, demo request (1 search, then submit) | 2 | 7,364 | 446 | $0.0010 |
+| Demo conversation: request, "something quicker", choice | 9 | 27,387 | 1,536 | $0.0035 |
+| Four understanding checks (one call each) | 4 | 12,437 | 775 | $0.0016 |
+| Conversation with a comparison: request, comparison question | 6 | 16,085 | 976 | $0.0021 |
+| Comparing or searching: two follow-up questions | 7 | 16,221 | 1,027 | $0.0021 |
+| **All nine tests** | **28** | **79,494** | **4,760** | **$0.0103** |
 
 | One turn | Model calls | Input tokens | Output tokens | Cost |
 |---|---|---|---|---|
-| Search turn (understand, two search agent steps, sentences) | 4 | 11,006 | 659 | $0.0014 |
-| Comparison turn (understand, sentences) | 2 | 4,732 | 327 | $0.0006 |
+| Search turn (understand, two search agent steps, sentences) | 4 | 11,286 | 653 | $0.0015 |
+| Comparison turn (understand, sentences) | 2 | 4,799 | 323 | $0.0006 |
 
 - **A comparison turn costs less than half a search turn**, because the search agent
   does not run.
-- **Every orchestrator call sends about 3,000 input tokens** even for "hello": the
+- **Every orchestrator call sends about 3,100 input tokens** even for "hello": the
   system prompt, the state and the record it must fill in. The comparison instructions
   added about 700 of them.
 - **Hidden reasoning is off** (`MODEL_REASONING_ENABLED` in `settings.py`). By default
@@ -426,30 +492,35 @@ The demo conversation, as the live test printed it (shortened):
 
 ```
 you> Hi, I'm looking for a low-carb Italian dinner.
-tastyai> A low-carb Italian dinner sounds like a delicious plan, and I've found a few options that should fit the bill.
+tastyai> A low-carb Italian dinner sounds delicious, and there are some lovely options to choose from!
   1. Chicken Parmesan (Low-Carb, Keto) - 42 min, 785.8 kcal and 13.3 g carbs per serving. ...
-  2. Low Carb Lasagna - 65 min, 609.4 kcal and 16.4 g carbs per serving. ...
-  3. Chicken & Cabbage Alfredo-Low Carb - 18 min, 364.8 kcal and 7.1 g carbs per serving. ...
+  2. Chicken & Cabbage Alfredo-Low Carb - 18 min, 364.8 kcal and 7.1 g carbs per serving. ...
+  3. Low Carb Lasagna - 90 min, 609.4 kcal and 16.4 g carbs per serving. ...
 you> These look good, but I don't have much time. Do you have something quicker?
-tastyai> Glad these caught your eye, and I hear you on time, so here are some quicker options that come together fast.
-  1. Quick And Easy Lasagna - 13 min, 663.6 kcal and 15.2 g carbs per serving. ...
-  2. Jeri's Italian Beef - 10 min, 590.3 kcal and 10.8 g carbs per serving. ...
-  3. Italian Roast Beef Sandwiches - 9 min, 727.5 kcal and 3.1 g carbs per serving. ...
+tastyai> Good call, quicker options are easy to find, and I've picked some that come together fast.
+  1. Quick And Easy Chicken Parmesan - 13 min, 159.3 kcal and 5.8 g carbs per serving. ...
+  2. Shortcut Fettucini Alfredo - 12 min, 788.9 kcal and 4 g carbs per serving. ...
+  3. Pronto Pasta Italiano - 11 min, 1209.9 kcal and 7.4 g carbs per serving. ...
 you> I'll take the first one.
-tastyai> Quick And Easy Lasagna
-  Total time: 13 min   Servings: 4
-  Nutrition per serving (estimate): 663.6 kcal, 39.6 g protein, 15.2 g carbohydrates, 49 g fat
+tastyai> Quick And Easy Chicken Parmesan
+  Total time: 13 min   Servings: 6
+  Nutrition per serving (estimate): 159.3 kcal, 10.6 g protein, 5.8 g carbohydrates, 10.3 g fat
   Ingredients: ...   Directions: ...
 ```
 
-The second list shows weaknesses of the data, not of the agents. Both are described
-under [Known limitations](#known-limitations):
+**Before the time rules**, the same question returned a lasagna at 13 minutes that bakes
+"until bubbly", a roast beef at 9 minutes that cooks for ten hours, and, after the first
+version of the rules, a chicken at 9 minutes whose directions were one note about a
+cooking bag. All three now have a correct or an unknown time, and a search with a time
+limit no longer returns them. See [Total time, or unknown](#total-time-or-unknown).
 
-- **The lasagna is not low-carb.** Its ingredient line is "lasagna noodles" with no
-  quantity, so the noodles add almost nothing to the estimate.
-- **The roast beef does not take 9 minutes.** Its directions say "Cook at least l0
-  hours", with a letter in place of the digit, so no duration was found and only the
-  preparation estimate was counted.
+What is still wrong in the list above is described under
+[Known limitations](#known-limitations):
+
+- **The times are a little low.** Each recipe states one short duration ("cook over low
+  flame for 1 minute") and boils its pasta without saying how long.
+- **The carbohydrates are too low.** The pasta is listed without a quantity
+  ("spaghetti noodles"), so it adds almost nothing to the estimate.
 
 ### Not built yet
 
@@ -462,10 +533,10 @@ generate an image. Each of these is a later change.
 .venv/bin/pytest
 ```
 
-There are 288 tests, one or more per scenario in the specs. A plain `pytest` runs 279
+There are 371 tests, one or more per scenario in the specs. A plain `pytest` runs 362
 of them and spends nothing.
 
-- **260 need no dataset and no API key.**
+- **336 need no dataset and no API key.**
   - The pipeline tests run on a small fixture: 1,000 sampled rows plus 15 hand-written
     rows that cover every cleaning scenario. They include a full pipeline run on the
     fixture and a check that two runs give an identical catalog.
@@ -479,9 +550,13 @@ of them and spends nothing.
   - The comparison tests check the text of every kind of answer as pure functions, and
     the conversation with the scripted model and the real recipe tools on the small
     index, so each value in a reply went through the compare tool.
-- **19 are marked `full_data`:** they check the real catalog and index (required fields,
-  demo coverage, English and Spanish queries, filters, lookup by id, search time under
-  300 ms), and the MCP server on the real index (started over stdio, Spanish query,
+  - The time tests check each duration form and each reason for "unknown" on direction
+    text, then unknown time through the search, the three tools, the search agent's
+    checks and the replies, with hand-written recipes that have no time.
+- **26 are marked `full_data`:** they check the real catalog and index (required fields,
+  demo coverage, the share of unknown time, the recipes that were wrongly quick, English
+  and Spanish queries, filters, lookup by id, search time under 300 ms), and the MCP
+  server on the real index (started over stdio, Spanish query,
   median tool search time under 500 ms). They are skipped when `data/` has not been
   built.
 - **9 are marked `live`:** they call the real models through OpenRouter and spend
@@ -531,7 +606,7 @@ src/tastyai/data/
   pool.py keywords.py          Stage 4 and the keyword lists
   enrich/
     stage.py                   Stage 5: runs the modules below
-    timing.py nutrition.py     Time, ingredient parsing, grams, servings, nutrition
+    timing.py nutrition.py     Time (or unknown), ingredient parsing, grams, servings, nutrition
     usda.py                    USDA reference tables and the ingredient mapping
     diet.py labels.py          Diet flags; cuisine and meal type
     describe.py                The description template
@@ -557,6 +632,9 @@ its design decisions with the alternatives that were rejected, and its task list
 | `2026-12-16-add-conversation-agents` | D1 to D16 | 56 |
 | `2026-12-16-add-recipe-comparison` | D1 to D12 | 37 |
 
+The change in progress, `openspec/changes/fix-unreliable-total-time/`, has decisions D1
+to D12 and 62 tasks.
+
 The requirements and their scenarios live in `openspec/specs/`, one folder per
 capability: `recipe-catalog`, `recipe-search`, `recipes-mcp`, `recipe-agent` and
 `conversation-orchestrator`.
@@ -576,9 +654,13 @@ produce the same catalog.
   total weight, which shifts every per-serving number.
 - **Labels are imperfect.** Cuisine is right about 84% of the time and meal type about
   72%, which is why neither is used as a hard search filter.
-- **Time is estimated from the text.** A recipe that never states a duration gets only
-  the preparation estimate, and so does one whose duration cannot be read ("l0 hours").
-  Such a recipe looks quick and can be suggested when the person asks for something
-  quicker.
+- **Time is estimated from the text, and 15% of recipes have none.** They are never
+  returned by a search with a time limit, even when they would be a good answer.
+- **A recipe that states some durations but not all is listed too low.** "Brown the beef
+  5 minutes; bake until bubbly" gets 5 minutes plus preparation. About 9% of the recipes
+  at 30 minutes or less have such a step. A stricter rule was measured and rejected: it
+  hid more correct times than wrong ones (design D4 of `fix-unreliable-total-time`).
+- **The main-dish rule depends on the meal type label,** which is right about 72% of the
+  time. A no-cook sandwich labeled as a dinner loses its time.
 - **Qdrant local mode** warns above 20,000 points. Search is well inside the time
   target at 30,000, so it was kept; a larger catalog would need the Qdrant server.

@@ -67,7 +67,9 @@ def test_ranges_overnight_and_parallel_steps():
 @pytest.mark.full_data
 def test_every_pool_recipe_has_positive_total(full_paths):
     df = pl.read_parquet(full_paths.stage_output("enriched"))
-    assert df["total_minutes"].min() > 0
+    known = df.filter(pl.col("time_known"))
+    assert known["total_minutes"].null_count() == 0 and known["total_minutes"].min() > 0
+    assert df.filter(~pl.col("time_known"))["total_minutes"].null_count() == df.height - known.height
 
 
 # ---------------------------------------------------------------- 7.3 servings

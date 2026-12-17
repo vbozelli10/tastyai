@@ -85,7 +85,8 @@ class RecipeFacts(BaseModel):
 
     id: str
     title: str
-    total_minutes: int
+    time_known: bool
+    total_minutes: int | None = None  # empty when the time is unknown
     servings: int
     nutrition_known: bool
     kcal: float | None = None

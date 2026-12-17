@@ -217,6 +217,28 @@ METHODS: list[tuple[str, list[str]]] = [
     ("in the microwave", ["microwave"]),
 ]
 
+# ---------------------------------------------------------------- cooking or waiting (fix-unreliable-total-time D5)
+# Directions with one of these take time beyond the preparation. Verb forms only:
+# "cooked", "baked" or "chilled" describe an ingredient ("add the cooked chicken").
+COOKING_TERMS = [
+    "bake", "roast", "broil", "simmer", "boil", "cook", "fry", "saute", "sauté", "grill", "preheat",
+    "oven", "microwave", "steam", "toast", "melt", "heat", "scald", "poach", "braise", "sear",
+    "barbecue", "slow cooker", "crock pot", "crockpot", "crock-pot", "pressure cooker", "instant pot",
+    "degrees",
+]
+WAITING_TERMS = [
+    "chill", "refrigerate", "freeze", "marinate", "soak", "let rise", "let stand", "let sit", "let rest",
+    "let cool", "let set", "let it rise", "let it stand", "let it sit", "let it rest", "let it cool",
+    "let it set", "until set", "until firm",
+]
+# Cookware, and cooking as a noun: "pour into a greased pan" is followed by baking or chilling.
+COOKWARE_TERMS = [
+    "pan", "skillet", "saucepan", "pot", "casserole", "wok", "griddle", "broiler", "stove",
+    "cooking", "baking", "boiling", "frying",
+]
+# "brown" is a cooking step, except before one of these ("brown sugar").
+BROWN_INGREDIENTS = ["sugar", "sugars", "rice", "bread", "gravy", "mustard"]
+
 # ---------------------------------------------------------------- diet flags (D10)
 MEAT_TERMS = [
     "chicken", "beef", "pork", "bacon", "ham", "sausage", "sausages", "turkey", "lamb", "veal",

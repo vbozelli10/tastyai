@@ -40,7 +40,7 @@ def others(small_index):
     known = next(
         r for r in rows
         if r["nutrition_known"] and r["carbs_g"] not in (9.0, 60.0) and r["kcal"] not in (310.0, 520.0)
-        and r["total_minutes"] not in (20, 45)
+        and r["time_known"] and r["total_minutes"] not in (20, 45)
     )  # fmt: skip
     unknown = next((r for r in rows if not r["nutrition_known"]), None)
     return {"known": known, "unknown": unknown}

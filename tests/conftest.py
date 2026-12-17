@@ -103,19 +103,24 @@ def recipe_search(full_paths):
 
 # Hand-written catalog rows with exact values, for the compare scenarios.
 QUICK_ID, SLOW_ID, UNKNOWN_ID, TIE_ID = "rnlg-9100001", "rnlg-9100002", "rnlg-9100003", "rnlg-9100004"
+# Recipes whose total time is unknown (change fix-unreliable-total-time).
+TIMELESS_ID, TIMELESS_TOO_ID = "rnlg-9100005", "rnlg-9100006"
 
 
 def _mcp_row(raw_id, title, minutes, kcal, carbs, **over):
+    """`minutes` None: the recipe's time is unknown."""
     known = kcal is not None
     row = {
         "id": f"rnlg-{raw_id}", "raw_id": raw_id, "title": title,
-        "description": f"Italian main dish, ready in about {minutes} minutes.",
+        "description": "Italian main dish" + (f", ready in about {minutes} minutes." if minutes else "."),
         "ingredients": ["1 lb. chicken breasts", "1 cup tomato sauce", "1/2 cup parmesan"],
         "directions": ["Brown the chicken in a skillet.", "Add the sauce and simmer until done."],
         "ingredient_names": ["chicken breasts", "tomato sauce", "parmesan"],
         "link": f"example.test/recipe/{raw_id}", "source": "Fixture",
         "cuisine": "italian", "cuisine_source": "scored", "meal_type": "dinner",
-        "total_minutes": minutes, "servings": 4, "servings_source": "stated",
+        "time_known": minutes is not None, "total_minutes": minutes,
+        "time_source": "stated" if minutes is not None else "no_duration",
+        "servings": 4, "servings_source": "stated",
         "nutrition_known": known, "kcal": kcal, "protein_g": 30.0 if known else None,
         "carbs_g": carbs, "fat_g": 12.0 if known else None,
         "nutrition_match_share": 1.0 if known else 0.4,
@@ -130,11 +135,17 @@ MCP_ROWS = [
     _mcp_row(9100003, "Grandma's Mystery Stew", 30, None, None),
     _mcp_row(9100004, "Low-Carb Italian Garlic Butter Shrimp Dinner", 20, 310.0, 9.0),
 ]
+# Not low-carb, so the searches of the other tests do not return them.
+TIMELESS_ROWS = [
+    _mcp_row(9100005, "Slow Simmered Beef Ragu With Pappardelle", None, 640.0, 55.0),
+    _mcp_row(9100006, "Baked Rigatoni With Beef Ragu", None, 700.0, 70.0),
+]
 
 
 @pytest.fixture(scope="session")
 def small_index(fixture_catalog_paths, tmp_path_factory) -> dict[str, Paths]:
-    """A small search index built once: 120 fixture recipes plus the hand-written rows.
+    """A small search index built once: 120 fixture recipes plus the hand-written rows
+    (four with exact values, two with unknown time).
 
     Returns two identical copies: "main" for in-process tests and "child" for tests
     that start the server as a child process (an index can be open only once).
@@ -144,7 +155,7 @@ def small_index(fixture_catalog_paths, tmp_path_factory) -> dict[str, Paths]:
     from tastyai.data import index
 
     catalog = pl.read_parquet(fixture_catalog_paths.catalog)
-    small = pl.concat([catalog.head(120), pl.DataFrame(MCP_ROWS, schema=catalog.schema)])
+    small = pl.concat([catalog.head(120), pl.DataFrame(MCP_ROWS + TIMELESS_ROWS, schema=catalog.schema)])
     main = Paths(tmp_path_factory.mktemp("mcp_main") / "data")
     main.catalog.parent.mkdir(parents=True)
     small.write_parquet(main.catalog)

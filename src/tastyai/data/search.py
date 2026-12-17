@@ -14,14 +14,14 @@ from tastyai.data import settings as S
 from tastyai.data.settings import Paths
 
 RESULT_FIELDS = (
-    "id", "title", "description", "cuisine", "meal_type", "total_minutes", "servings",
+    "id", "title", "description", "cuisine", "meal_type", "time_known", "total_minutes", "servings",
     "nutrition_known", "kcal", "protein_g", "carbs_g", "fat_g", "low_carb", "vegetarian", "dairy_free",
 )
 
 
 @dataclass(frozen=True)
 class Filters:
-    max_total_minutes: int | None = None
+    max_total_minutes: int | None = None  # recipes with unknown time never pass
     max_carbs_g: float | None = None  # per serving; recipes with unknown nutrition never pass
     max_kcal: float | None = None  # per serving; same rule
     low_carb: bool = False
@@ -41,6 +41,8 @@ class Filters:
         for flag in ("low_carb", "vegetarian", "dairy_free"):
             if getattr(self, flag):
                 must.append(models.FieldCondition(key=flag, match=models.MatchValue(value=True)))
+        if self.max_total_minutes is not None:
+            must.append(models.FieldCondition(key="time_known", match=models.MatchValue(value=True)))
         if self.max_carbs_g is not None or self.max_kcal is not None:
             must.append(models.FieldCondition(key="nutrition_known", match=models.MatchValue(value=True)))
         return models.Filter(must=must) if must else None

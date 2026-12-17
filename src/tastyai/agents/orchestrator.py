@@ -75,7 +75,9 @@ def _recipe_line(recipe: dict[str, Any], position: int | None) -> str:
         else "nutrition unknown"
     )
     label = f"{position}." if position is not None else "-"
-    return f"{label} id {recipe['id']}: {recipe['title']} - {recipe['total_minutes']} min, {nutrition}"
+    known = recipe.get("time_known") and recipe.get("total_minutes") is not None
+    time = f"{recipe['total_minutes']} min" if known else "time unknown"  # no number for the model to repeat
+    return f"{label} id {recipe['id']}: {recipe['title']} - {time}, {nutrition}"
 
 
 def state_summary(state: ConversationState) -> str:

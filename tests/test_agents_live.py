@@ -121,10 +121,17 @@ def test_request_refinement_and_choice(full_paths, usage):
 
     assert first.action == "search" and 2 <= len(first.result.recipes) <= 3
     assert all(r.low_carb for r in first.result.recipes)
-    fastest_first = min(r["total_minutes"] for r in after_first["shown"])
+    known_first = [r["total_minutes"] for r in after_first["shown"] if r["time_known"]]
 
     assert second.action == "search" and second.result.recipes
-    assert min(r.total_minutes for r in second.result.recipes) < fastest_first  # something quicker
+    # Scenario "Something quicker with the real models": no quicker option has an unknown time.
+    assert all(r.time_known and r.total_minutes is not None for r in second.result.recipes)
+    assert "time not stated" not in second.reply
+    assert second.brief.max_total_minutes is not None
+    if not second.result.loosened:
+        assert all(r.total_minutes <= second.brief.max_total_minutes for r in second.result.recipes)
+    if known_first:
+        assert min(r.total_minutes for r in second.result.recipes) < min(known_first)  # something quicker
     assert second.brief.low_carb is True  # the earlier preference still applies
     assert not {r.id for r in second.result.recipes} & {r["id"] for r in after_first["shown"]}
 
@@ -242,8 +249,12 @@ def test_comparison_in_the_conversation(full_paths, usage, caplog):
     assert second.action == "compare" and second.search_runs == 0  # no search is run
     assert second.compared == tuple(before["last_suggested"][:2])  # the first and the second
     for record in catalog:  # the total time of both, equal to the values in the catalog
-        assert f"- {record['title']}: {record['total_minutes']} min" in second.reply
-    assert "faster than" in second.reply or "take the same time" in second.reply  # which one is faster
+        time = f"{record['total_minutes']} min" if record["time_known"] else "time not stated"
+        assert f"- {record['title']}: {time}" in second.reply
+    if all(record["time_known"] for record in catalog):
+        assert "faster than" in second.reply or "take the same time" in second.reply  # which one is faster
+    else:  # a time the catalog does not know is never compared
+        assert "nothing to compare" in second.reply and "faster than" not in second.reply
     assert second.aspect in ("prep_time", "time")
     if second.aspect == "prep_time":
         assert render.PREP_TIME_NOTE in second.reply

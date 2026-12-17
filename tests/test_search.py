@@ -46,7 +46,7 @@ def test_spanish_query_against_english_catalog(recipe_search):
 
 def test_maximum_time(recipe_search):
     results = recipe_search.search("slow braised beef stew", Filters(max_total_minutes=30))
-    assert results and all(r["total_minutes"] <= 30 for r in results)
+    assert results and all(r["time_known"] and r["total_minutes"] <= 30 for r in results)
 
 
 def test_diet_flag(recipe_search):
@@ -70,7 +70,10 @@ def test_results_support_comparison(recipe_search):
     a, b = recipe_search.search("chicken cacciatore", limit=2)
     for r in (a, b):
         assert set(RESULT_FIELDS) | {"score"} <= set(r)
-    assert isinstance(a["total_minutes"] - b["total_minutes"], int)
+    for r in (a, b):  # a time in minutes exactly when the time is known
+        assert isinstance(r["total_minutes"], int) if r["time_known"] else r["total_minutes"] is None
+    if a["time_known"] and b["time_known"]:
+        assert isinstance(a["total_minutes"] - b["total_minutes"], int)
     if a["nutrition_known"] and b["nutrition_known"]:
         assert isinstance(a["carbs_g"] - b["carbs_g"], float)
 

@@ -52,10 +52,18 @@ def nutrition_short(recipe: RecommendedRecipe) -> str:
     return f"{number(recipe.kcal)} kcal and {number(recipe.carbs_g)} g carbs per serving"
 
 
+TIME_NOT_STATED = "time not stated"
+TOTAL_TIME_NOT_STATED = "not stated in the recipe"
+
+
+def time_short(time_known: bool, total_minutes: int | None) -> str:
+    """A recipe's total time, or that the recipe does not state it. Never a number for unknown time."""
+    return f"{total_minutes} min" if time_known and total_minutes is not None else TIME_NOT_STATED
+
+
 def suggestion_line(position: int, recipe: RecommendedRecipe) -> str:
-    return (
-        f"{position}. {recipe.title} - {recipe.total_minutes} min, {nutrition_short(recipe)}. {recipe.reason}"
-    )
+    time = time_short(recipe.time_known, recipe.total_minutes)
+    return f"{position}. {recipe.title} - {time}, {nutrition_short(recipe)}. {recipe.reason}"
 
 
 _LOOSENED = {
@@ -109,7 +117,12 @@ def full_recipe(record: dict[str, Any]) -> str:
     lines = [
         record["title"],
         "",
-        f"Total time: {record['total_minutes']} min",
+        "Total time: "
+        + (
+            f"{record['total_minutes']} min"
+            if record.get("time_known") and record.get("total_minutes") is not None
+            else TOTAL_TIME_NOT_STATED
+        ),
         f"Servings: {record['servings']}",
     ]
     if record.get("nutrition_known") and record.get("kcal") is not None:

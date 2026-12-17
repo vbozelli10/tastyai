@@ -8,12 +8,22 @@ from tastyai.agents.checks import (
     record_tool_result,
 )
 from tastyai.agents.records import SearchBrief
-from tests.conftest import MCP_ROWS, QUICK_ID, SLOW_ID, TIE_ID, UNKNOWN_ID
+from tests.conftest import (
+    MCP_ROWS,
+    QUICK_ID,
+    SLOW_ID,
+    TIE_ID,
+    TIMELESS_ID,
+    TIMELESS_ROWS,
+    TIMELESS_TOO_ID,
+    UNKNOWN_ID,
+)
 from tests.scripted import run
 
 QUICK, SLOW, UNKNOWN, TIE = MCP_ROWS
+TIMELESS, TIMELESS_TOO = TIMELESS_ROWS  # the time of these two is unknown
 SUMMARY_FIELDS = (
-    "id", "title", "description", "cuisine", "meal_type", "total_minutes", "servings", "nutrition_known",
+    "id", "title", "description", "cuisine", "meal_type", "time_known", "total_minutes", "servings", "nutrition_known",
     "kcal", "protein_g", "carbs_g", "fat_g", "low_carb", "vegetarian", "dairy_free",
 )
 
@@ -161,6 +171,50 @@ def test_unknown_nutrition_cannot_meet_a_nutrition_limit():
     result = result_for(brief(max_carbs_g=5), [(UNKNOWN_ID, "a"), (QUICK_ID, "b")], QUICK, UNKNOWN)
     assert [r.id for r in result.recipes] == [QUICK_ID]
     assert [(item.limit, item.asked, item.used) for item in result.loosened] == [("max_carbs_g", 5, 9)]
+
+
+# ---------------------------------------------------------------- unknown time (fix-unreliable-total-time 7.x)
+
+
+def test_unknown_time_cannot_meet_a_time_limit():
+    assert limit_excess(TIMELESS, brief(max_total_minutes=30)) == {"max_total_minutes": None}
+    assert limit_excess(TIMELESS, brief(max_total_minutes=10_000)) == {"max_total_minutes": None}
+    assert limit_excess(TIMELESS, brief(max_carbs_g=100)) == {}  # its nutrition is known
+    assert limit_excess({**QUICK, "time_known": False}, brief(max_total_minutes=30)) == {"max_total_minutes": None}
+
+
+def test_the_model_proposes_a_recipe_with_unknown_time():
+    """With a 30-minute limit, the result holds the 20-minute recipe only."""
+    result = result_for(brief(max_total_minutes=30), [(TIMELESS_ID, "a"), (QUICK_ID, "b")], QUICK, TIMELESS)
+    assert result.outcome == "found" and [r.id for r in result.recipes] == [QUICK_ID]
+    assert result.loosened == []
+
+
+def test_only_recipes_with_unknown_time_were_proposed():
+    result = result_for(
+        brief(max_total_minutes=30), [(TIMELESS_ID, "a"), (TIMELESS_TOO_ID, "b")], TIMELESS, TIMELESS_TOO
+    )
+    assert result.outcome == "nothing_found" and result.recipes == [] and result.loosened == []
+
+
+def test_a_time_limit_is_not_loosened_to_fit_unknown_time():
+    """Nothing meets 10 minutes: the limit is loosened to the 20-minute recipe, never to the one without a time."""
+    result = result_for(brief(max_total_minutes=10), [(TIMELESS_ID, "a"), (QUICK_ID, "b")], QUICK, TIMELESS)
+    assert [r.id for r in result.recipes] == [QUICK_ID]
+    assert [(item.limit, item.asked, item.used) for item in result.loosened] == [("max_total_minutes", 10, 20)]
+
+
+def test_no_time_limit_in_the_brief():
+    result = result_for(brief(), [(TIMELESS_ID, "Rich and slow."), (QUICK_ID, "b")], QUICK, TIMELESS)
+    assert result.outcome == "found" and [r.id for r in result.recipes] == [TIMELESS_ID, QUICK_ID]
+    timeless = result.recipes[0]
+    assert timeless.time_known is False and timeless.total_minutes is None and timeless.carbs_g == 55.0
+
+
+def test_at_the_step_limit_unknown_time_does_not_meet_a_time_limit():
+    ledger, searches = ledger_of(TIMELESS, SLOW, QUICK)
+    result = run(build_result(brief(max_total_minutes=30), None, ledger, searches, None))
+    assert [r.id for r in result.recipes] == [QUICK_ID]
 
 
 # ---------------------------------------------------------------- 6.5 outcome and structure

@@ -8,6 +8,7 @@ import polars as pl
 
 from tastyai.data import settings as S
 from tastyai.data.common import log, read_stats, require, write_stats
+from tastyai.data.enrich import timing
 from tastyai.data.settings import PROJECT_ROOT, Paths
 
 LABELS_CSV = PROJECT_ROOT / "tests" / "fixtures" / "labels.csv"
@@ -59,6 +60,17 @@ def _pct(x: float) -> str:
     return f"{x * 100:.1f}%"
 
 
+def _time_note(catalog: pl.DataFrame) -> str:
+    """How many recipes have each time source (fix-unreliable-total-time D2)."""
+    count = {source: n for source, n in catalog.group_by("time_source").len().iter_rows()}
+    return (
+        f"read from the directions for {count.get(timing.STATED, 0):,}; preparation only, nothing to cook, "
+        f"for {count.get(timing.PREPARATION, 0):,}; unknown for {count.get(timing.NO_DURATION, 0):,} that cook or "
+        f"wait without a duration, for {count.get(timing.NO_AMOUNT, 0):,} with a duration without an amount "
+        f"and for {count.get(timing.NO_COOKING, 0):,} main dishes whose directions cook nothing"
+    )
+
+
 def build_report(paths: Paths) -> str:
     catalog = pl.read_parquet(require(paths.catalog, "Run the select stage first."))
     read, clean, dedupe, pool, select = (read_stats(paths, s) or {} for s in ("read", "clean", "dedupe", "pool", "select"))
@@ -92,7 +104,7 @@ def build_report(paths: Paths) -> str:
         f"| Servings stated in the recipe | {_pct((catalog['servings_source'] == 'stated').mean())} | otherwise from weight ({_pct((catalog['servings_source'] == 'weight').mean())}) or default ({_pct((catalog['servings_source'] == 'default').mean())}) |",
         f"| Cuisine scored above the threshold | {_pct((catalog['cuisine_source'] == 'scored').mean())} | the rest get the default \"american\"; soft label, never a search filter |",
         f"| Meal type (not \"other\") | {_pct((catalog['meal_type'] != 'other').mean())} | |",
-        "| Estimated total time | 100.0% | always estimated (stated durations + preparation) |",
+        f"| Estimated total time | {_pct(catalog['time_known'].mean())} | {_time_note(catalog)} |",
         "",
         "## Diet flags",
         "",

@@ -85,7 +85,7 @@ class Measure:
     same: str  # after the names of recipes with the same value
     extreme: str  # "the shortest of these"
     alone: str  # one recipe, with {v} for the value
-    nutrition: bool = True
+    nutrition: bool = True  # False for time, which has its own "unknown" marker
 
 
 MEASURES: dict[str, Measure] = {
@@ -126,11 +126,13 @@ NOT_AVAILABLE = "nutrition not available"
 def _known(measure: Measure, recipe: Recipe) -> bool:
     if recipe.get(measure.field) is None:
         return False
-    return bool(recipe.get("nutrition_known")) if measure.nutrition else True
+    return bool(recipe.get("nutrition_known" if measure.nutrition else "time_known"))
 
 
 def _value(measure: Measure, recipe: Recipe) -> str:
-    return f"{number(recipe[measure.field])}{measure.unit}" if _known(measure, recipe) else NOT_AVAILABLE
+    if _known(measure, recipe):
+        return f"{number(recipe[measure.field])}{measure.unit}"
+    return NOT_AVAILABLE if measure.nutrition else render.TIME_NOT_STATED
 
 
 def _names(recipes: Sequence[Recipe]) -> str:
@@ -147,6 +149,15 @@ def _one_known(recipe: Recipe) -> str:
     return f"Nutrition is available only for {recipe['title']}, so there is nothing to compare it with."
 
 
+def _no_time(recipes: Sequence[Recipe]) -> str:
+    which = "either" if len(recipes) == 2 else "any"
+    return f"The time is not stated for {which} of these recipes, so there is nothing to compare."
+
+
+def _one_time(recipe: Recipe) -> str:
+    return f"Only {recipe['title']} states its time, so there is nothing to compare it with."
+
+
 def verdict(measure: Measure, recipes: Sequence[Recipe], tool_winner: str | None = None) -> str:
     """Which recipe is best on a measure and by how much, or that they are the same.
 
@@ -155,9 +166,9 @@ def verdict(measure: Measure, recipes: Sequence[Recipe], tool_winner: str | None
     """
     known = [recipe for recipe in recipes if _known(measure, recipe)]
     if not known:
-        return _no_nutrition(recipes)
+        return _no_nutrition(recipes) if measure.nutrition else _no_time(recipes)
     if len(known) == 1:
-        return _one_known(known[0])
+        return _one_known(known[0]) if measure.nutrition else _one_time(known[0])
     # sorted() is stable, so on equal values the recipe given first stays first, as in the tool
     ordered = sorted(known, key=lambda r: r[measure.field], reverse=measure.best == "highest")
     shown_value = number(ordered[0][measure.field])
@@ -176,7 +187,7 @@ def verdict(measure: Measure, recipes: Sequence[Recipe], tool_winner: str | None
 
 def _everything(recipe: Recipe) -> str:
     """Time, servings and nutrition of one recipe, on one line."""
-    start = f"{recipe['total_minutes']} min, {recipe['servings']} servings"
+    start = f"{_value(MEASURES['time'], recipe)}, {recipe['servings']} servings"
     if not _known(MEASURES["calories"], recipe):
         return f"{start}, {NOT_AVAILABLE}"
     return (
@@ -223,6 +234,8 @@ def single_text(recipe: Recipe, aspect: str) -> str:
     """The answer to a question about one recipe, from the record `get_recipe` returned."""
     title = recipe["title"]
     if aspect in ("time", "prep_time"):
+        if not _known(MEASURES["time"], recipe):
+            return f"The time of {title} is {render.TOTAL_TIME_NOT_STATED}."
         text = f"{title} {MEASURES['time'].alone.format(v=recipe['total_minutes'])}."
         return f"{text}\n{render.PREP_TIME_NOTE}" if aspect == "prep_time" else text
     if aspect in MEASURES:

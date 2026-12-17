@@ -4,7 +4,7 @@ import polars as pl
 import pytest
 
 from tastyai.data import settings as S
-from tastyai.data.enrich import describe, labels
+from tastyai.data.enrich import describe, labels, timing
 from tastyai.data.select import CATALOG_COLUMNS, demo_coverage
 
 # ---------------------------------------------------------------- 10.1 labels
@@ -78,9 +78,22 @@ def test_demo_coverage_check(full_paths):
 
 
 REQUIRED = [
-    "id", "title", "ingredients", "directions", "link", "total_minutes", "servings", "cuisine", "cuisine_source",
-    "meal_type", "low_carb", "vegetarian", "dairy_free", "description", "nutrition_known",
+    "id", "title", "ingredients", "directions", "link", "time_known", "time_source", "servings", "cuisine",
+    "cuisine_source", "meal_type", "low_carb", "vegetarian", "dairy_free", "description", "nutrition_known",
 ]
+
+
+def _check_time_is_a_number_or_unknown(catalog: pl.DataFrame):
+    """Scenario "Time is a number or unknown": minutes exactly when the time is known."""
+    known, unknown = catalog.filter(pl.col("time_known")), catalog.filter(~pl.col("time_known"))
+    assert known["total_minutes"].null_count() == 0 and (known["total_minutes"] > 0).all()
+    assert unknown["total_minutes"].null_count() == unknown.height
+    assert set(known["time_source"]) <= {timing.STATED, timing.PREPARATION}
+    assert set(unknown["time_source"]) <= {timing.NO_DURATION, timing.NO_AMOUNT, timing.NO_COOKING}
+    # a main dish never keeps the preparation estimate (fix-unreliable-total-time 3.9)
+    assert catalog.filter((pl.col("meal_type") == "dinner") & (pl.col("time_source") == timing.PREPARATION)).is_empty()
+    assert not unknown["description"].str.contains("ready in about").any()
+    assert known["description"].str.contains("ready in about").all()
 
 
 def _check_guaranteed_fields(catalog: pl.DataFrame):
@@ -90,7 +103,8 @@ def _check_guaranteed_fields(catalog: pl.DataFrame):
     for col in ("title", "link", "description", "cuisine", "meal_type"):
         assert (catalog[col].str.len_chars() > 0).all(), col
     assert (catalog["ingredients"].list.len() > 0).all() and (catalog["directions"].list.len() > 0).all()
-    assert (catalog["total_minutes"] > 0).all() and (catalog["servings"] > 0).all()
+    assert (catalog["servings"] > 0).all()
+    _check_time_is_a_number_or_unknown(catalog)
     known = catalog.filter(pl.col("nutrition_known"))
     for col in ("kcal", "protein_g", "carbs_g", "fat_g"):
         assert known[col].null_count() == 0, col
@@ -133,6 +147,21 @@ def test_report_after_a_run(fixture_catalog_paths):
     for step in ("Read", "Filtering", "Deduplication", "Subset selection"):
         assert f"| {step}" in text
     assert "Nutrition per serving" in text and "%" in text
+
+
+@pytest.mark.slow
+def test_report_lists_the_share_of_known_time(fixture_catalog_paths):
+    """Scenario "Share of known time" (fix-unreliable-total-time 4.6)."""
+    catalog = pl.read_parquet(fixture_catalog_paths.catalog)
+    line = next(l for l in fixture_catalog_paths.report.read_text().splitlines() if l.startswith("| Estimated total time"))
+    share = catalog["time_known"].mean()
+    assert 0 < share < 1  # the fixture holds both kinds
+    assert f"| {share * 100:.1f}% |" in line
+    count = {source: n for source, n in catalog.group_by("time_source").len().iter_rows()}
+    assert count[timing.NO_DURATION] > 0
+    assert f"unknown for {count[timing.NO_DURATION]:,} that cook or wait without a duration" in line
+    assert f"for {count.get(timing.NO_AMOUNT, 0):,} with a duration without an amount" in line
+    assert f"for {count.get(timing.NO_COOKING, 0):,} main dishes whose directions cook nothing" in line
 
 
 @pytest.mark.slow

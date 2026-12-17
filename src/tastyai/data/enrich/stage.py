@@ -10,6 +10,7 @@ from pathlib import Path
 
 import polars as pl
 
+from tastyai.data import settings as S
 from tastyai.data.clean import fix_recipe_text
 from tastyai.data.common import log, require, write_parquet, write_stats
 from tastyai.data.enrich import describe, diet, labels, nutrition, timing, usda
@@ -69,6 +70,16 @@ def build_usda_map(paths: Paths) -> Path:
     return usda.MAP_CSV
 
 
+def main_dish_rule(df: pl.DataFrame) -> pl.DataFrame:
+    """`timing.for_meal_type` for every row: it needs the meal type, which is set after the time."""
+    incomplete = (pl.col("time_source") == timing.PREPARATION) & pl.col("meal_type").is_in(S.MAIN_DISH_MEAL_TYPES)
+    return df.with_columns(
+        pl.when(incomplete).then(False).otherwise(pl.col("time_known")).alias("time_known"),
+        pl.when(incomplete).then(None).otherwise(pl.col("total_minutes")).alias("total_minutes"),
+        pl.when(incomplete).then(pl.lit(timing.NO_COOKING)).otherwise(pl.col("time_source")).alias("time_source"),
+    )
+
+
 def enrich(df: pl.DataFrame, parsed: pl.DataFrame, embed) -> pl.DataFrame:
     mapping = usda.load_mapping()
     foods = {r["fdc_id"]: r for r in usda.load_foods().iter_rows(named=True)}
@@ -83,10 +94,13 @@ def enrich(df: pl.DataFrame, parsed: pl.DataFrame, embed) -> pl.DataFrame:
         n = nutrition.recipe_nutrition(lines, mapping, foods, conv)
         servings, servings_source = nutrition.estimate_servings(rec["directions"], n.total_grams if n.known else None)
         per = nutrition.per_serving(n, servings)
+        time = timing.estimate(rec["directions"], rec["n_ingredients"])
         rows.append(
             {
                 "id": rec["id"],
-                "total_minutes": timing.total_minutes(rec["directions"], rec["n_ingredients"]),
+                "time_known": time.known,
+                "total_minutes": time.minutes,  # empty when the time is unknown
+                "time_source": time.source,
                 "servings": servings,
                 "servings_source": servings_source,
                 "nutrition_match_share": round(n.matched_share, 3),
@@ -99,13 +113,14 @@ def enrich(df: pl.DataFrame, parsed: pl.DataFrame, embed) -> pl.DataFrame:
     fields = pl.DataFrame(
         rows,
         schema={
-            "id": pl.String, "total_minutes": pl.Int64, "servings": pl.Int64, "servings_source": pl.String,
+            "id": pl.String, "time_known": pl.Boolean, "total_minutes": pl.Int64, "time_source": pl.String,
+            "servings": pl.Int64, "servings_source": pl.String,
             "nutrition_match_share": pl.Float64, "nutrition_known": pl.Boolean, "kcal": pl.Float64,
             "protein_g": pl.Float64, "carbs_g": pl.Float64, "fat_g": pl.Float64, "low_carb": pl.Boolean,
             "vegetarian": pl.Boolean, "dairy_free": pl.Boolean,
         },
     )
-    out = labels.label_recipes(df.join(fields, on="id"), embed)
+    out = main_dish_rule(labels.label_recipes(df.join(fields, on="id"), embed))
     descriptions = [
         describe.describe(c if source == "scored" else "other", m, ner, d, t)  # a default cuisine is not stated
         for c, source, m, ner, d, t in out.select(
@@ -155,6 +170,8 @@ def run(paths: Paths) -> Path:
             "nutrition_known_share": round(float(known), 4),
             "servings_source": dict(out_df.group_by("servings_source").len().sort("servings_source").iter_rows()),
             "low_carb": int(out_df["low_carb"].sum()),
+            "time_known_share": round(float(out_df["time_known"].mean()), 4),
+            "time_source": dict(out_df.group_by("time_source").len().sort("time_source").iter_rows()),
             "cuisine_source": dict(out_df.group_by("cuisine_source").len().sort("cuisine_source").iter_rows()),
         },
     )

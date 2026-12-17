@@ -18,7 +18,8 @@ from tastyai.data.settings import Paths
 
 CATALOG_COLUMNS = [
     "id", "raw_id", "title", "description", "ingredients", "directions", "ingredient_names",
-    "link", "source", "cuisine", "cuisine_source", "meal_type", "total_minutes", "servings", "servings_source",
+    "link", "source", "cuisine", "cuisine_source", "meal_type",
+    "time_known", "total_minutes", "time_source", "servings", "servings_source",
     "nutrition_known", "kcal", "protein_g", "carbs_g", "fat_g", "nutrition_match_share",
     "low_carb", "vegetarian", "dairy_free",
 ]
@@ -30,7 +31,8 @@ def demo_eligible_expr() -> pl.Expr:
 
 def demo_coverage(df: pl.DataFrame) -> dict[str, object]:
     eligible = df.filter(demo_eligible_expr())
-    quick = eligible.filter(pl.col("total_minutes") <= S.DEMO_QUICK_MAX_MINUTES).height
+    # unknown time is never quick (fix-unreliable-total-time D6)
+    quick = eligible.filter(pl.col("time_known") & (pl.col("total_minutes") <= S.DEMO_QUICK_MAX_MINUTES)).height
     return {
         "italian_low_carb_dinners": eligible.height,
         "of_which_quick": quick,

@@ -29,7 +29,7 @@ def test_records_build_from_a_catalog_row():
 
 def test_search_result_record_has_the_spec_fields_only():
     assert set(RecipeSummary.model_fields) == {
-        "id", "title", "description", "cuisine", "meal_type", "total_minutes", "servings",
+        "id", "title", "description", "cuisine", "meal_type", "time_known", "total_minutes", "servings",
         "nutrition_known", "kcal", "protein_g", "carbs_g", "fat_g", "low_carb", "vegetarian",
         "dairy_free", "score",
     }

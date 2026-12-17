@@ -27,7 +27,8 @@ INSTRUCTIONS = (
     "Recipe tools over a catalog of 30,000 recipes written in English. "
     "Use search_recipes to find candidates, get_recipe for the ingredients and directions of one "
     "recipe, and compare_recipes to put several recipes side by side. "
-    "Time and nutrition values are estimates."
+    "Time and nutrition values are estimates. A recipe whose time could not be read from its directions "
+    "has time_known false and no total_minutes: do not state a time for it."
 )
 INTERNAL_ERROR = "The recipe server hit an internal error and the call was not completed. Try again."
 
@@ -75,7 +76,12 @@ def build_server(search: Search) -> FastMCP:
         ],
         max_total_minutes: Annotated[
             int | None,
-            Field(description="Maximum total time in minutes, preparation included. Greater than 0. Leave out for no limit."),
+            Field(
+                description=(
+                    "Maximum total time in minutes, preparation included. Greater than 0. "
+                    "Recipes with unknown time are excluded. Leave out for no limit."
+                )
+            ),
         ] = None,
         max_carbs_g: Annotated[
             float | None,
@@ -171,7 +177,8 @@ def build_server(search: Search) -> FastMCP:
     ) -> Comparison:
         """Put recipes side by side: total time, servings, nutrition per serving and diet flags
         for each, plus which one is fastest and which has the fewest carbohydrates and the fewest
-        calories per serving. A recipe with unknown nutrition is left out of the nutrition results."""
+        calories per serving. A recipe with unknown nutrition is left out of the nutrition results,
+        and a recipe with unknown time is left out of the fastest."""
         with _guard("compare_recipes"):
             if not S.MIN_COMPARE_RECIPES <= len(recipe_ids) <= S.MAX_COMPARE_RECIPES:
                 raise ToolError(

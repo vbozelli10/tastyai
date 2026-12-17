@@ -30,7 +30,7 @@ Removed by each cleaning rule:
 | Servings stated in the recipe | 7.1% | otherwise from weight (89.0%) or default (3.9%) |
 | Cuisine scored above the threshold | 67.7% | the rest get the default "american"; soft label, never a search filter |
 | Meal type (not "other") | 99.9% | |
-| Estimated total time | 100.0% | always estimated (stated durations + preparation) |
+| Estimated total time | 84.9% | read from the directions for 23,462; preparation only, nothing to cook, for 2,014; unknown for 4,006 that cook or wait without a duration, for 369 with a duration without an amount and for 149 main dishes whose directions cook nothing |
 
 ## Diet flags
 
@@ -41,7 +41,7 @@ Removed by each cleaning rule:
 ## Demo coverage
 
 - Italian low-carb dinners: 2640 (minimum 20)
-- of which ≤ 30 minutes: 1168 (minimum 5)
+- of which ≤ 30 minutes: 749 (minimum 5)
 
 ## Label accuracy (hand-labeled sample)
 

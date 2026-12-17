@@ -82,7 +82,9 @@ def limit_excess(record: dict[str, Any], brief: SearchBrief) -> dict[str, float 
         if asked is None:
             continue
         value = record.get(field)
-        unknown = value is None or (field != "total_minutes" and not record.get("nutrition_known", False))
+        # unknown time never meets a time limit, as unknown nutrition never meets a nutrition limit
+        known = record.get("time_known" if field == "total_minutes" else "nutrition_known", False)
+        unknown = value is None or not known
         if unknown:
             over[limit] = None
         elif value > asked:
