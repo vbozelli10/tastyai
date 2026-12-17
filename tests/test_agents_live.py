@@ -11,7 +11,8 @@ import pytest
 
 from tastyai.agents.llm import make_models
 from tastyai.agents.orchestrator import Conversation
-from tastyai.agents.records import Preferences, SearchBrief, SearchResult
+from tastyai.agents import render
+from tastyai.agents.records import Preferences, RecommendedRecipe, SearchBrief, SearchResult
 from tastyai.agents.search_agent import SearchAgent
 from tastyai.agents.tools import open_recipe_tools
 from tests.scripted import run
@@ -164,3 +165,110 @@ def test_unrelated_request_live(usage):
     print(f"\n[reply] action={turn.action}: {turn.reply}")
     assert search.briefs == [] and turn.action == "decline"
     assert re.search(r"meal|recipe|food|cook|eat", turn.reply.lower())
+
+
+# ---------------------------------------------------------------- add-recipe-comparison 8.x
+
+
+def turn_usage(caplog, start):
+    """Model calls and tokens logged since record number `start` (task 8.4)."""
+    calls = [m.groups() for m in map(USAGE.search, (r.getMessage() for r in caplog.records[start:])) if m]
+    labels = ", ".join(f"{label} {tokens_in} in / {tokens_out} out" for label, _, tokens_in, tokens_out in calls)
+    total_in, total_out = sum(int(c[2]) for c in calls), sum(int(c[3]) for c in calls)
+    return f"{len(calls)} model calls, {total_in} input tokens, {total_out} output tokens ({labels})"
+
+
+class ListedSearch:
+    """Stands in for the search agent: the first recipes of one real tool search, then nothing.
+
+    The live checks of understanding need recipes on the table, not a search agent run.
+    """
+
+    def __init__(self, tools):
+        self.tools, self.briefs = tools, []
+
+    async def __call__(self, brief):
+        self.briefs.append(brief)
+        if len(self.briefs) > 1:
+            return SearchResult(outcome="nothing_found")
+        found = await self.tools.call("search_recipes", {"query": "low-carb Italian dinner", "low_carb": True, "limit": 3})
+        recipes = [RecommendedRecipe.model_validate({**r, "reason": "A low-carb Italian dinner."}) for r in found.data["recipes"]]
+        return SearchResult(outcome="found", recipes=recipes, steps=1, tool_calls=1)
+
+
+def after_suggestions(full_paths, caplog, follow_up):
+    """Show three recipes, then send the follow-up with the real model. Returns the turn, the state before it and the search."""
+
+    async def go():
+        async with open_recipe_tools(full_paths) as tools:
+            search = ListedSearch(tools)
+            conversation = Conversation(make_models().orchestrator, search, tools)
+            await conversation.send("Hi, I'm looking for a low-carb Italian dinner.")
+            before = await conversation.state()
+            start = len(caplog.records)
+            turn = await conversation.send(follow_up)
+            print(f"\n[follow-up] {turn_usage(caplog, start)}")
+            return turn, before, search
+
+    turn, before, search = run(go())
+    print(f"[follow-up] action={turn.action} aspect={turn.aspect!r} compared={turn.compared}")
+    print(turn.reply)
+    return turn, before, search
+
+
+@pytest.mark.full_data
+@pytest.mark.slow
+def test_comparison_in_the_conversation(full_paths, usage, caplog):
+    """The assignment's own comparison question, after a real search by the real search agent."""
+
+    async def go():
+        models = make_models()
+        async with open_recipe_tools(full_paths) as tools:
+            agent = await SearchAgent.create(models.search, tools)
+            conversation = Conversation(models.orchestrator, agent.run, tools)
+            first = await conversation.send("Hi, I'm looking for a low-carb Italian dinner.")
+            before = await conversation.state()
+            start = len(caplog.records)
+            second = await conversation.send("How does the prep time of the first option compare to the second?")
+            print(f"\n[comparison turn] {turn_usage(caplog, start)}")
+            catalog = [await tools.get_recipe(i) for i in before["last_suggested"][:2]]
+            return first, second, before, await conversation.state(), catalog
+
+    first, second, before, after, catalog = run(go())
+    print(f"[comparison turn] action={second.action} aspect={second.aspect!r} model_calls={second.model_calls}")
+    print(first.reply, second.reply, sep="\n\n")
+
+    assert first.action == "search" and len(before["last_suggested"]) >= 2
+    assert second.action == "compare" and second.search_runs == 0  # no search is run
+    assert second.compared == tuple(before["last_suggested"][:2])  # the first and the second
+    for record in catalog:  # the total time of both, equal to the values in the catalog
+        assert f"- {record['title']}: {record['total_minutes']} min" in second.reply
+    assert "faster than" in second.reply or "take the same time" in second.reply  # which one is faster
+    assert second.aspect in ("prep_time", "time")
+    if second.aspect == "prep_time":
+        assert render.PREP_TIME_NOTE in second.reply
+    assert second.model_calls <= 2
+    for key in ("preferences", "shown", "last_suggested", "chosen_id"):
+        assert after[key] == before[key], key
+
+
+@pytest.mark.full_data
+@pytest.mark.slow
+def test_question_about_recipes_already_shown_live(full_paths, usage, caplog):
+    turn, before, search = after_suggestions(full_paths, caplog, "Which of these is the quickest?")
+    assert turn.action == "compare" and turn.aspect == "time"
+    assert set(turn.compared) == set(before["last_suggested"]) and len(turn.compared) == 3
+    assert len(search.briefs) == 1 and turn.search_runs == 0  # no search for the follow-up
+    assert turn.model_calls <= 2
+
+
+@pytest.mark.full_data
+@pytest.mark.slow
+def test_asking_for_a_different_option_live(full_paths, usage, caplog):
+    turn, before, search = after_suggestions(
+        full_paths, caplog, "That sounds good, but do you have an option with less carbs?"
+    )
+    assert turn.action == "search" and turn.compared == ()  # a search, not a comparison
+    assert len(search.briefs) == 2
+    lowest_shown = min(r["carbs_g"] for r in before["shown"] if r["nutrition_known"])
+    assert search.briefs[1].max_carbs_g is not None and search.briefs[1].max_carbs_g < lowest_shown

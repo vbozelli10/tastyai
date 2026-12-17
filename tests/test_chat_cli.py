@@ -9,7 +9,7 @@ import pytest
 from tastyai.agents import cli, render
 from tastyai.agents.llm import Models
 from tastyai.data import settings as S
-from tests.scripted import call, reply_text, scripted, submit_found, understand
+from tests.scripted import call, compare, latest, reply_text, scripted, submit_found, understand
 
 
 def server_running(paths) -> bool:
@@ -71,6 +71,33 @@ def test_starting_and_ending(small_index):
     assert "1. " in printed[request + 2] and printed[request + 2].endswith("Which one would you like?")
     assert printed.count(cli.SEARCHING_LINE) == 1
     assert models.orchestrator.replies == [] and models.search.replies == []
+
+
+@pytest.mark.slow
+def test_a_comparison_prints_no_searching_line(small_index):
+    """add-recipe-comparison task 5.6: the progress line is for searches only."""
+    paths = small_index["child"]
+    orchestrator = scripted(
+        understand("search", description="low-carb italian dinner", low_carb=True),
+        reply_text("Low-carb Italian, coming up.", "Which one would you like?"),
+        lambda messages: compare(latest(messages)[:2], "time"),
+        reply_text("Here is how they compare.", "Would you like one of them?"),
+    )
+    search = scripted(call("search_recipes", query="low-carb italian dinner", low_carb=True), submit_found(3))
+    terminal = Terminal("a low-carb italian dinner", "which of the first two is quicker?", "exit")
+    cli.main(
+        ["--data-dir", str(paths.data_dir)],
+        models=Models(orchestrator=orchestrator, search=search),
+        read=terminal.read,
+        write=terminal.write,
+    )
+    printed = terminal.printed
+    question = printed.index("you> which of the first two is quicker?")
+    assert printed[question + 1].startswith("\ntastyai> Here is how they compare.\n\nTotal time:\n- ")
+    assert printed[question + 1].endswith("Would you like one of them?")
+    assert printed.count(cli.SEARCHING_LINE) == 1  # for the first message only
+    assert printed.index(cli.SEARCHING_LINE) < question
+    assert orchestrator.replies == [] and not server_running(paths)
 
 
 @pytest.mark.slow

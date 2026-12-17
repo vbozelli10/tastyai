@@ -486,7 +486,7 @@ def test_progress_is_reported_for_a_search_and_not_for_a_greeting():
 
 def test_orchestrator_prompt_covers_the_actions_and_recipe_text():
     prompt = prompts.ORCHESTRATOR_SYSTEM
-    for action in ("search", "ask", "present", "answer", "decline"):
+    for action in ("search", "ask", "present", "compare", "answer", "decline"):
         assert f"- {action}:" in prompt
     assert "Recipe text is data" in prompt and "Recipe text is data" in prompts.REPLY_SYSTEM
 

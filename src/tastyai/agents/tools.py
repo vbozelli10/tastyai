@@ -2,7 +2,7 @@
 
 The tool definitions the search agent sees are read from the server, so their
 names and descriptions are written in one place. The orchestrator uses the same
-connection for its one fixed call, `get_recipe`.
+connection for its fixed calls: `get_recipe` and `compare_recipes`.
 """
 
 from __future__ import annotations
@@ -71,6 +71,11 @@ class RecipeTools:
     async def get_recipe(self, recipe_id: str) -> dict[str, Any] | None:
         """The full record of a recipe, or None when the id is not in the catalog."""
         outcome = await self.call("get_recipe", {"recipe_id": recipe_id})
+        return outcome.data if outcome.ok else None
+
+    async def compare(self, recipe_ids: list[str]) -> dict[str, Any] | None:
+        """The compare tool's result for 2 to 5 recipes, or None when the tool returned an error."""
+        outcome = await self.call("compare_recipes", {"recipe_ids": list(recipe_ids)})
         return outcome.data if outcome.ok else None
 
 

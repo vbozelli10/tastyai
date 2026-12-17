@@ -5,6 +5,7 @@ One turn is a small graph with a fixed shape:
     understand --> respond            answer, ask, decline (and failures)
                \\-> search            one run of the search agent, then the suggestions
                \\-> present           the chosen recipe, written out in full
+               \\-> compare           a question about recipes already shown
 
 The first step is one model call with structured output. What follows is decided
 by code from its `action`, so a turn has a known maximum number of model calls.
@@ -23,7 +24,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
-from tastyai.agents import prompts, render
+from tastyai.agents import comparison, prompts, render
 from tastyai.agents.llm import (
     BudgetExceeded,
     CallCounter,
@@ -50,6 +51,7 @@ log = logging.getLogger("tastyai.agents")
 
 SearchRunner = Callable[[SearchBrief], Awaitable[SearchResult]]
 SEARCHING = "searching"
+TURN_STEPS = ("respond", "search", "present", "compare")  # what can follow the understand step
 
 
 @dataclass
@@ -62,6 +64,8 @@ class Turn:
     search_runs: int
     brief: SearchBrief | None = None
     result: SearchResult | None = None
+    compared: tuple[str, ...] = ()  # the ids whose values a comparison reply gives
+    aspect: str = ""  # what a comparison question was about
 
 
 def _recipe_line(recipe: dict[str, Any], position: int | None) -> str:
@@ -124,7 +128,7 @@ class Conversation:
             model, Understanding, "understand", "Record what this message needs and the updated preferences."
         )
         self.reply_model = bind_record(
-            model, ReplyText, "write_reply", "Give the sentences that go around the list of suggestions."
+            model, ReplyText, "write_reply", "Give the sentences that go around the text another step writes."
         )
         self.config = {"configurable": {"thread_id": session_id or uuid.uuid4().hex}}
         self.graph = self._build()
@@ -137,17 +141,16 @@ class Conversation:
         graph.add_node("respond", self._respond)
         graph.add_node("search", self._search)
         graph.add_node("present", self._present)
+        graph.add_node("compare", self._compare)
         graph.add_edge(START, "understand")
-        graph.add_conditional_edges(
-            "understand", self._route, {"respond": "respond", "search": "search", "present": "present"}
-        )
-        for node in ("respond", "search", "present"):
+        graph.add_conditional_edges("understand", self._route, {node: node for node in TURN_STEPS})
+        for node in TURN_STEPS:
             graph.add_edge(node, END)
         return graph.compile(checkpointer=InMemorySaver())
 
     @staticmethod
     def _route(state: ConversationState) -> str:
-        return state["action"] if state["action"] in ("search", "present") else "respond"
+        return state["action"] if state["action"] in ("search", "present", "compare") else "respond"
 
     @staticmethod
     def _close(state: ConversationState, reply: str) -> dict[str, Any]:
@@ -188,7 +191,16 @@ class Conversation:
             "reply": understanding.reply.strip(),
             "model_calls": counter.used,
         }
-        if understanding.action == "present":
+        if understanding.action == "compare":
+            # A comparison must not change the next search: the preferences returned are ignored (D8).
+            del update["preferences"]
+            update.update(
+                reply="",
+                compare_ids=list(understanding.compare_ids),
+                aspect=understanding.aspect,
+                other_aspect=understanding.other_aspect,
+            )
+        elif understanding.action == "present":
             shown_ids = {r["id"] for r in state.get("shown", [])}
             if understanding.chosen_id in shown_ids:
                 update["pending_choice"] = understanding.chosen_id
@@ -263,6 +275,71 @@ class Conversation:
             return render.DEFAULT_OPENING, render.DEFAULT_CLOSING
         return text.opening, text.closing
 
+    async def _compare(self, state: ConversationState) -> dict[str, Any]:
+        """Answer a question about recipes already shown (add-recipe-comparison, design D1 to D9).
+
+        Writes the reply and the two messages, nothing else: the preferences, the
+        recipes shown, the latest suggestions and the recipe chosen stay as they were.
+        """
+        aspect = state.get("aspect") or "all"
+        selection = comparison.select(state.get("compare_ids") or [], state.get("shown", []), aspect)
+        if selection.kind == "nothing_shown":
+            return self._close(state, render.NOTHING_TO_COMPARE)
+        if selection.kind == "unsupported":
+            return self._close(state, comparison.cannot_compare_reply(state.get("other_aspect") or ""))
+        if selection.kind == "unclear":
+            return self._close(state, render.WHICH_TO_COMPARE)
+
+        ids = list(selection.ids)
+        try:
+            if selection.kind == "one":
+                record = await self.tools.get_recipe(ids[0])
+                body = comparison.single_text(record, aspect) if record else None
+            else:
+                compared = await self.tools.compare(ids)
+                body = comparison.comparison_text(compared, aspect) if compared else None
+        except ToolsUnavailable:
+            body = None
+        if body is None:
+            return self._close(state, render.COMPARE_FAILED)
+
+        counter = CallCounter(limit=S.COMPARISON_MAX_MODEL_CALLS, used=state.get("model_calls", 0))
+        opening, closing = await self._comparison_sentences(state, body, counter)
+        reply = render.comparison_reply(opening, body, closing)
+        return {"compared": ids, "model_calls": counter.used, **self._close(state, reply)}
+
+    async def _comparison_sentences(
+        self, state: ConversationState, body: str, counter: CallCounter
+    ) -> tuple[str, str]:
+        """The opening and closing around a comparison: no digit gets through (D6), and no call over the limit (D7)."""
+        fixed = render.DEFAULT_COMPARISON_OPENING, render.DEFAULT_COMPARISON_CLOSING
+        if counter.limit is not None and counter.used >= counter.limit:
+            return fixed  # the understand step needed its retry
+        messages = [
+            SystemMessage(prompts.COMPARISON_REPLY_SYSTEM),
+            HumanMessage(
+                f"The person wrote: {state['user_message']}\n\n"
+                f"Their preferences: {json.dumps(state.get('preferences') or Preferences().model_dump())}\n\n"
+                f"The comparison that will be shown between your two sentences:\n{body}"
+            ),
+        ]
+        try:
+            text = await call_structured(
+                self.reply_model,
+                messages,
+                ReplyText,
+                name="write_reply",
+                label="orchestrator-compare-reply",
+                counter=counter,
+                attempts=1,
+            )
+        except (StructuredOutputError, ModelCallError, BudgetExceeded):
+            return fixed
+        return (
+            comparison.without_numbers(text.opening, fixed[0]),
+            comparison.without_numbers(text.closing, fixed[1]),
+        )
+
     async def _present(self, state: ConversationState) -> dict[str, Any]:
         recipe_id = state["pending_choice"]
         try:
@@ -282,6 +359,10 @@ class Conversation:
             "action": "",
             "reply": "",
             "pending_choice": None,
+            "compare_ids": [],
+            "aspect": "",
+            "other_aspect": "",
+            "compared": [],
             "brief": None,
             "result": None,
             "model_calls": 0,
@@ -295,6 +376,8 @@ class Conversation:
             search_runs=values["search_runs"],
             brief=SearchBrief.model_validate(values["brief"]) if values.get("brief") else None,
             result=SearchResult.model_validate(values["result"]) if values.get("result") else None,
+            compared=tuple(values.get("compared") or ()),
+            aspect=values.get("aspect") or "",
         )
 
     async def state(self) -> dict[str, Any]:

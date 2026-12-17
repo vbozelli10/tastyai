@@ -24,8 +24,24 @@ GREETING = (
     "time, diet, ingredients to avoid."
 )
 
+# Comparison questions (add-recipe-comparison, design D10)
+DEFAULT_COMPARISON_OPENING = "Here is what the catalog says:"
+DEFAULT_COMPARISON_CLOSING = "Would you like the full recipe for one of them, or should I look for something different?"
+NOTHING_TO_COMPARE = (
+    "I haven't suggested any recipes yet, so there is nothing to compare. "
+    "Tell me what you feel like eating and I'll find some."
+)
+WHICH_TO_COMPARE = "Which recipes do you mean? Tell me their names or their numbers in the list."
+COMPARE_FAILED = "Sorry, I couldn't compare the recipes right now. Please try again in a moment."
+CAN_COMPARE = (
+    "total time, servings, calories, protein, carbohydrates, fat, "
+    "and whether a recipe is low-carb, vegetarian or dairy-free"
+)
+CANNOT_COMPARE = "I can't compare {thing}: the catalog has no information on it. I can compare " + CAN_COMPARE + "."
+PREP_TIME_NOTE = "The catalog has total time only (preparation and cooking together), so that is what this shows."
 
-def _number(value: float) -> str:
+
+def number(value: float) -> str:
     """A value as the catalog holds it, without a trailing .0"""
     return f"{round(float(value), 1):g}"
 
@@ -33,7 +49,7 @@ def _number(value: float) -> str:
 def nutrition_short(recipe: RecommendedRecipe) -> str:
     if not recipe.nutrition_known or recipe.kcal is None or recipe.carbs_g is None:
         return "nutrition not available"
-    return f"{_number(recipe.kcal)} kcal and {_number(recipe.carbs_g)} g carbs per serving"
+    return f"{number(recipe.kcal)} kcal and {number(recipe.carbs_g)} g carbs per serving"
 
 
 def suggestion_line(position: int, recipe: RecommendedRecipe) -> str:
@@ -53,7 +69,7 @@ _LOOSENED = {
 
 def loosened_note(loosened: list[LoosenedLimit]) -> str:
     return " ".join(
-        _LOOSENED[item.limit].format(asked=_number(item.asked), used=_number(item.used)) for item in loosened
+        _LOOSENED[item.limit].format(asked=number(item.asked), used=number(item.used)) for item in loosened
     )
 
 
@@ -66,14 +82,19 @@ def suggestions_reply(opening: str, result: SearchResult, closing: str) -> str:
     return "\n\n".join(parts)
 
 
+def comparison_reply(opening: str, body: str, closing: str) -> str:
+    """A comparison written by code, between the two sentences the model wrote."""
+    return "\n\n".join([opening.strip() or DEFAULT_COMPARISON_OPENING, body, closing.strip() or DEFAULT_COMPARISON_CLOSING])
+
+
 def nothing_found_reply(preferences: Preferences) -> str:
     """No recipe fits: say so, and name one condition the person could relax."""
     if preferences.max_total_minutes is not None:
         hint = f"You could allow more than {preferences.max_total_minutes} minutes."
     elif preferences.max_carbs_g is not None:
-        hint = f"You could allow more than {_number(preferences.max_carbs_g)} g of carbohydrates per serving."
+        hint = f"You could allow more than {number(preferences.max_carbs_g)} g of carbohydrates per serving."
     elif preferences.max_kcal is not None:
-        hint = f"You could allow more than {_number(preferences.max_kcal)} kcal per serving."
+        hint = f"You could allow more than {number(preferences.max_kcal)} kcal per serving."
     elif preferences.avoid_ingredients:
         hint = f"You could allow one of the ingredients you asked to avoid ({', '.join(preferences.avoid_ingredients)})."
     elif preferences.low_carb or preferences.vegetarian or preferences.dairy_free:
@@ -94,8 +115,8 @@ def full_recipe(record: dict[str, Any]) -> str:
     if record.get("nutrition_known") and record.get("kcal") is not None:
         lines.append(
             "Nutrition per serving (estimate): "
-            f"{_number(record['kcal'])} kcal, {_number(record['protein_g'])} g protein, "
-            f"{_number(record['carbs_g'])} g carbohydrates, {_number(record['fat_g'])} g fat"
+            f"{number(record['kcal'])} kcal, {number(record['protein_g'])} g protein, "
+            f"{number(record['carbs_g'])} g carbohydrates, {number(record['fat_g'])} g fat"
         )
     else:
         lines.append("Nutrition: not available for this recipe.")

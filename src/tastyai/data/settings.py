@@ -96,6 +96,10 @@ ORCHESTRATOR_MAX_OUTPUT_TOKENS = 500
 SEARCH_AGENT_MAX_OUTPUT_TOKENS = 500
 SEARCH_AGENT_MAX_STEPS = 8  # one step = one decision by the model
 ORCHESTRATOR_MAX_MODEL_CALLS = 3  # per message from the person
+# Comparison questions (add-recipe-comparison, design D10). The recipe limits are the compare tool's own.
+COMPARE_MIN_RECIPES = MIN_COMPARE_RECIPES
+COMPARE_MAX_RECIPES = MAX_COMPARE_RECIPES
+COMPARISON_MAX_MODEL_CALLS = 2
 DEFAULT_RECIPES_WANTED = 3
 MIN_RECIPES_WANTED = 1
 MAX_RECIPES_WANTED = 5

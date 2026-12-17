@@ -79,6 +79,29 @@ def understand(action: str, reply: str = "", chosen_id: str | None = None, **pre
     return call("understand", action=action, preferences=preferences, chosen_id=chosen_id, reply=reply)
 
 
+def compare(ids: Any = (), aspect: str = "all", other_aspect: str = "", **preferences: Any) -> AIMessage:
+    """The orchestrator's first step, for a question about recipes already shown."""
+    return call(
+        "understand", action="compare", preferences=preferences, reply="",
+        compare_ids=list(ids), aspect=aspect, other_aspect=other_aspect,
+    )  # fmt: skip
+
+
+def latest(messages: list[BaseMessage]) -> list[str]:
+    """The ids of the latest suggestions, in order, as the orchestrator's model reads them in its instructions."""
+    import re
+
+    section = messages[0].content.split("Latest suggestions, in the order shown:")[1].split("Recipes shown earlier:")[0]
+    return re.findall(r"^\d+\. id (\S+):", section, re.M)
+
+
+def by_title(messages: list[BaseMessage], word: str) -> str:
+    """The id of the recipe shown whose title has this word, as the orchestrator's model reads it."""
+    import re
+
+    return re.search(rf"id (\S+): [^\n]*{word}", messages[0].content).group(1)
+
+
 def reply_text(opening: str = "Good choice of dinner!", closing: str = "Which one would you like?") -> AIMessage:
     return call("write_reply", opening=opening, closing=closing)
 

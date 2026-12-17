@@ -13,14 +13,16 @@ then archived.
 | Semantic search over a vector database | Done |
 | Recipes MCP server (search, get, compare tools) | Done |
 | Orchestrator and search agents, conversation in the terminal | Done |
-| Language detection, comparison questions, recipe image, memory across sessions | Not started |
+| Comparison questions about the recipes suggested | Done |
+| Language detection, recipe image, memory across sessions | Not started |
 | Tracing and evaluation suite | Not started |
 | Chat interface | Not started |
 
-This README documents the three changes built so far: `add-recipe-data-pipeline`
+This README documents the four changes built so far: `add-recipe-data-pipeline`
 (everything from the raw dataset to a searchable catalog of 30,000 recipes),
-`add-recipes-mcp-server` (that search offered to agents as tools) and
-`add-conversation-agents` (the two agents that hold a conversation and find recipes).
+`add-recipes-mcp-server` (that search offered to agents as tools),
+`add-conversation-agents` (the two agents that hold a conversation and find recipes)
+and `add-recipe-comparison` (questions about the recipes already suggested).
 
 ## What the pipeline does
 
@@ -274,7 +276,7 @@ person ── message ──> ORCHESTRATOR ── brief ──> SEARCH AGENT ─
 |---|---|---|
 | Job | Decide what each message needs, keep the conversation state, write the reply | Find the recipes that fit a brief |
 | Sees | The last 12 messages and the state: preferences, recipes shown, recipe chosen | Only the brief: a description, limits, diet restrictions, ingredients to avoid, ids to leave out |
-| Shape | Fixed: understand, then answer, search or present | A loop: the model picks each step after reading the last result |
+| Shape | Fixed: understand, then answer, search, present or compare | A loop: the model picks each step after reading the last result |
 | Limit per message | 3 model calls, 1 search | 8 steps |
 
 ### Starting a conversation
@@ -306,8 +308,8 @@ message that says what is missing.
 
 1. **Understand** (one model call): the orchestrator returns an action and the complete,
    updated preferences as a typed record. The actions are `answer`, `ask` (one
-   clarifying question), `search`, `present` (the person chose a recipe) and `decline`
-   (not about food).
+   clarifying question), `search`, `present` (the person chose a recipe), `compare` (a
+   question about recipes already shown) and `decline` (not about food).
 2. **Search**, when asked for: code builds the brief from the state, and the search
    agent runs once. It searches, reads the results, and searches again with other words
    or a looser limit until it has enough, then submits recipe ids with a reason each.
@@ -317,6 +319,54 @@ message that says what is missing.
 A follow-up such as "something quicker" is a new search: the understand step turns it
 into a time limit below the recipes already shown, every earlier preference still
 applies, and recipes already shown are left out.
+
+### Comparison questions
+
+A question about recipes already suggested is answered without a new search:
+
+```
+you> How does the prep time of the first option compare to the second?
+tastyai> Since you are looking for a low-carb Italian dinner, here is how the total times of the two options compare.
+
+Total time:
+- Chicken Parmesan (Low-Carb, Keto): 42 min
+- Chicken & Cabbage Alfredo-Low Carb: 18 min
+Chicken & Cabbage Alfredo-Low Carb is 24 min faster than Chicken Parmesan (Low-Carb, Keto).
+The catalog has total time only (preparation and cooking together), so that is what this shows.
+
+Would you like the full recipe for one of these, or should I search for another low-carb Italian dish?
+```
+
+This is the reply the real model gave in a live test. Only the first and the last
+sentence were written by the model.
+
+**What can be compared:** total time, servings, calories, protein, carbohydrates, fat,
+and whether a recipe is low-carb, vegetarian or dairy-free. A question that names no
+aspect gets time, servings and nutrition side by side. For anything else (taste, price)
+the assistant says it has no information and lists what it can compare.
+
+**How a comparison turn works:**
+
+1. **Understand** (the same model call as for every message): the model returns the
+   action `compare`, the ids of the recipes meant and the aspect. It resolves "the
+   first", "the lasagna" or "these" from the list of recipes shown.
+2. **Check** (code): ids that were never shown are dropped. With no recipe left, or more
+   than 5, the assistant asks which recipes are meant.
+3. **Look up** (code): one call to the `compare_recipes` tool for 2 to 5 recipes, or to
+   `get_recipe` for a question about one ("how many calories does the second have?").
+4. **Write** (code): the value of each recipe, which one is best and by how much. A tie
+   is reported as a tie, and a recipe without nutrition as "nutrition not available".
+5. **Sentences** (one model call): an opening and a closing around the comparison. A
+   sentence that contains a digit is replaced by a fixed one.
+
+**Comparing or searching:** "do you have an option with less carbs?" asks for a new
+option and is a search; "which of these has the fewest carbs?" asks about the recipes
+shown and is a comparison. The model makes that choice, and two live tests check it on
+the two example questions from the assignment.
+
+A comparison changes nothing but the messages: the preferences, the recipes shown and
+the latest suggestions stay as they were, so "I'll take the first one" after a
+comparison still means the first suggestion.
 
 ### What the model decides and what code guarantees
 
@@ -332,6 +382,10 @@ A model can ignore an instruction, so every rule that must always hold is code.
 | Loosened limits are reported | Worked out by comparing the returned recipes with the brief, and stated in the reply |
 | The full recipe is exact | Ingredients and directions are written out by code from `get_recipe` |
 | A turn has a maximum cost | Model calls are counted, retries included; the fourth call in a turn is refused |
+| Numbers in a comparison are the catalog's | Values come from `compare_recipes` or `get_recipe`, differences are computed by code, and a model sentence with a digit is replaced |
+| Only recipes that were shown are compared | Ids the model names are checked against the recipes shown before any tool is called |
+| A comparison does not change the next search | Preferences returned with a comparison are ignored |
+| A comparison costs at most 2 model calls | When the first call needed a retry, the sentences call is skipped and fixed sentences are used |
 
 When something fails, the conversation continues: a failed model call is retried once
 and then answered with a short apology, output that does not match its record is sent
@@ -345,15 +399,23 @@ $0.50 per million output tokens on OpenRouter on 2026-12-16):
 
 | Live test | Model calls | Input tokens | Output tokens | Cost |
 |---|---|---|---|---|
-| Search agent, demo request (1 search, then submit) | 2 | 7,111 | 449 | $0.0009 |
-| Demo conversation: request, "something quicker", choice | 9 | 24,364 | 1,526 | $0.0032 |
-| Four understanding checks (one call each) | 4 | 9,189 | 763 | $0.0013 |
-| **All six tests** | **15** | **40,664** | **2,738** | **$0.0054** |
+| Search agent, demo request (1 search, then submit) | 2 | 7,111 | 474 | $0.0009 |
+| Demo conversation: request, "something quicker", choice | 9 | 26,652 | 1,636 | $0.0035 |
+| Four understanding checks (one call each) | 4 | 12,125 | 781 | $0.0016 |
+| Conversation with a comparison: request, comparison question | 6 | 15,738 | 986 | $0.0021 |
+| Comparing or searching: two follow-up questions | 7 | 15,905 | 1,060 | $0.0021 |
+| **All nine tests** | **28** | **77,531** | **4,937** | **$0.0102** |
 
-- **A search turn** took 4 model calls: understand, two search agent steps, and the
-  reply sentences. The limits allow up to 3 orchestrator calls and 8 agent steps.
-- **Every orchestrator call sends about 2,300 input tokens** even for "hello": the
-  system prompt, the state and the record it must fill in.
+| One turn | Model calls | Input tokens | Output tokens | Cost |
+|---|---|---|---|---|
+| Search turn (understand, two search agent steps, sentences) | 4 | 11,006 | 659 | $0.0014 |
+| Comparison turn (understand, sentences) | 2 | 4,732 | 327 | $0.0006 |
+
+- **A comparison turn costs less than half a search turn**, because the search agent
+  does not run.
+- **Every orchestrator call sends about 3,000 input tokens** even for "hello": the
+  system prompt, the state and the record it must fill in. The comparison instructions
+  added about 700 of them.
 - **Hidden reasoning is off** (`MODEL_REASONING_ENABLED` in `settings.py`). By default
   the model adds about 200 reasoning tokens to every call, and they count as output:
   that was enough to cut a reply off at the 500-token limit, which the first live run
@@ -364,31 +426,35 @@ The demo conversation, as the live test printed it (shortened):
 
 ```
 you> Hi, I'm looking for a low-carb Italian dinner.
-tastyai> A low-carb Italian dinner sounds delicious, and I've found a few options that should fit the bill nicely.
+tastyai> A low-carb Italian dinner sounds like a delicious plan, and I've found a few options that should fit the bill.
   1. Chicken Parmesan (Low-Carb, Keto) - 42 min, 785.8 kcal and 13.3 g carbs per serving. ...
-  2. Chicken & Cabbage Alfredo-Low Carb - 18 min, 364.8 kcal and 7.1 g carbs per serving. ...
-  3. Low Carb Lasagna - 65 min, 609.4 kcal and 16.4 g carbs per serving. ...
+  2. Low Carb Lasagna - 65 min, 609.4 kcal and 16.4 g carbs per serving. ...
+  3. Chicken & Cabbage Alfredo-Low Carb - 18 min, 364.8 kcal and 7.1 g carbs per serving. ...
 you> These look good, but I don't have much time. Do you have something quicker?
-tastyai> Of course, I can point you toward options that come together much faster.
-  1. Italian Chicken - 11 min, 333.8 kcal and 10.9 g carbs per serving. ...
-  2. Quick And Easy Lasagna - 13 min, 663.6 kcal and 15.2 g carbs per serving. ...
-  3. Easy Cheese Ravioli - 13 min, 258 kcal and 13.2 g carbs per serving. ...
+tastyai> Glad these caught your eye, and I hear you on time, so here are some quicker options that come together fast.
+  1. Quick And Easy Lasagna - 13 min, 663.6 kcal and 15.2 g carbs per serving. ...
+  2. Jeri's Italian Beef - 10 min, 590.3 kcal and 10.8 g carbs per serving. ...
+  3. Italian Roast Beef Sandwiches - 9 min, 727.5 kcal and 3.1 g carbs per serving. ...
 you> I'll take the first one.
-tastyai> Italian Chicken
-  Total time: 11 min   Servings: 3
-  Nutrition per serving (estimate): 333.8 kcal, 43.5 g protein, 10.9 g carbohydrates, 12.2 g fat
+tastyai> Quick And Easy Lasagna
+  Total time: 13 min   Servings: 4
+  Nutrition per serving (estimate): 663.6 kcal, 39.6 g protein, 15.2 g carbohydrates, 49 g fat
   Ingredients: ...   Directions: ...
 ```
 
-The second list shows a known weakness of the data, not of the agents: a lasagna and a
-ravioli dish are flagged low-carb because the dataset's ingredient names for them leave
-the pasta out (see [Known limitations](#known-limitations)).
+The second list shows weaknesses of the data, not of the agents. Both are described
+under [Known limitations](#known-limitations):
 
-### Not in this change
+- **The lasagna is not low-carb.** Its ingredient line is "lasagna noodles" with no
+  quantity, so the noodles add almost nothing to the estimate.
+- **The roast beef does not take 9 minutes.** Its directions say "Cook at least l0
+  hours", with a letter in place of the digit, so no duration was found and only the
+  preparation estimate was counted.
 
-The assistant answers in English only, has no memory between sessions, does not
-generate an image, and is not asked to answer comparison questions ("how does the first
-compare to the second?"). Each of these is a later change.
+### Not built yet
+
+The assistant answers in English only, has no memory between sessions and does not
+generate an image. Each of these is a later change.
 
 ## Tests
 
@@ -396,10 +462,10 @@ compare to the second?"). Each of these is a later change.
 .venv/bin/pytest
 ```
 
-There are 208 tests, one or more per scenario in the specs. A plain `pytest` runs 202
+There are 288 tests, one or more per scenario in the specs. A plain `pytest` runs 279
 of them and spends nothing.
 
-- **183 need no dataset and no API key.**
+- **260 need no dataset and no API key.**
   - The pipeline tests run on a small fixture: 1,000 sampled rows plus 15 hand-written
     rows that cover every cleaning scenario. They include a full pipeline run on the
     fixture and a check that two runs give an identical catalog.
@@ -410,15 +476,19 @@ of them and spends nothing.
     and tool calls in order, so they cost nothing and always give the same result. The
     search agent's tools are real (the small index); the orchestrator is tested with a
     stand-in for the search agent, and once joined to the real one.
+  - The comparison tests check the text of every kind of answer as pure functions, and
+    the conversation with the scripted model and the real recipe tools on the small
+    index, so each value in a reply went through the compare tool.
 - **19 are marked `full_data`:** they check the real catalog and index (required fields,
   demo coverage, English and Spanish queries, filters, lookup by id, search time under
   300 ms), and the MCP server on the real index (started over stdio, Spanish query,
   median tool search time under 500 ms). They are skipped when `data/` has not been
   built.
-- **6 are marked `live`:** they call the real models through OpenRouter and spend
-  credit, so they are skipped unless asked for. They cover the demo request for the
-  search agent, the demo conversation (request, refinement, choice) and four
-  understanding checks.
+- **9 are marked `live`:** they call the real models through OpenRouter and spend
+  credit (about one cent for all nine), so they are skipped unless asked for. They
+  cover the demo request for the search agent, the demo conversation (request,
+  refinement, choice), a conversation with a comparison question, four understanding
+  checks and two checks of the choice between comparing and searching.
 
 To run the live tests, with `OPENROUTER_API_KEY` in `.env`:
 
@@ -444,7 +514,8 @@ src/tastyai/agents/
   search_agent.py              The search agent: the loop of model and tools
   checks.py                    Code that checks what the search agent's model proposes
   records.py                   Preferences, brief, result and state records
-  render.py                    Replies written by code: suggestions, the full recipe
+  comparison.py                Comparison questions: which recipes are meant, the text of the answer
+  render.py                    Replies written by code: suggestions, the full recipe, fixed replies
   prompts.py                   The system prompts
   llm.py                       OpenRouter setup; every model call, counted and logged
   tools.py                     The connection to the recipes MCP server
@@ -485,6 +556,9 @@ its design decisions with the alternatives that were rejected, and its task list
 | `2026-12-16-add-recipes-mcp-server` | D1 to D10 | 34 |
 | `2026-12-16-add-conversation-agents` | D1 to D16 | 56 |
 
+The change in progress, `openspec/changes/add-recipe-comparison/`, has decisions D1 to
+D12 and 37 tasks.
+
 The requirements and their scenarios live in `openspec/specs/`, one folder per
 capability: `recipe-catalog`, `recipe-search`, `recipes-mcp`, `recipe-agent` and
 `conversation-orchestrator`.
@@ -496,14 +570,17 @@ produce the same catalog.
 
 ## Known limitations
 
-- **Nutrition is an estimate.** It depends on the ingredient names the dataset
-  provides. When a recipe's list leaves out an ingredient (pasta, for example), its
-  carbohydrates are understated and it can be flagged low-carb when it is not.
+- **Nutrition is an estimate.** It depends on the ingredient lines the dataset provides.
+  An ingredient with no quantity ("lasagna noodles") or one that is not listed (the
+  bread of a sandwich) adds little or nothing, so carbohydrates are understated and a
+  recipe can be flagged low-carb when it is not.
 - **Servings are mostly estimated.** Only 7% of recipes state them; 89% are derived from
   total weight, which shifts every per-serving number.
 - **Labels are imperfect.** Cuisine is right about 84% of the time and meal type about
   72%, which is why neither is used as a hard search filter.
 - **Time is estimated from the text.** A recipe that never states a duration gets only
-  the preparation estimate.
+  the preparation estimate, and so does one whose duration cannot be read ("l0 hours").
+  Such a recipe looks quick and can be suggested when the person asks for something
+  quicker.
 - **Qdrant local mode** warns above 20,000 points. Search is well inside the time
   target at 30,000, so it was kept; a larger catalog would need the Qdrant server.

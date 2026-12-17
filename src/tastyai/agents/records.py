@@ -119,7 +119,12 @@ class SearchResult(BaseModel):
     detail: str = Field(default="", description="Why the search failed, when it did.")
 
 
-Action = Literal["answer", "ask", "search", "present", "decline"]
+Action = Literal["answer", "ask", "search", "present", "compare", "decline"]
+# What a comparison question can be about (add-recipe-comparison, design D2).
+Aspect = Literal[
+    "time", "prep_time", "servings", "calories", "protein", "carbs", "fat",
+    "low_carb", "vegetarian", "dairy_free", "all", "other",
+]  # fmt: skip
 
 
 class Understanding(BaseModel):
@@ -130,7 +135,8 @@ class Understanding(BaseModel):
     action: Action = Field(
         description=(
             "answer: reply directly. ask: ask one clarifying question. search: look for recipes. "
-            "present: the person chose one of the recipes shown. decline: the request is not about food."
+            "present: the person chose one of the recipes shown. compare: a question about recipes "
+            "already shown. decline: the request is not about food."
         )
     )
     preferences: Preferences = Field(description="The complete, updated preferences after this message.")
@@ -138,7 +144,25 @@ class Understanding(BaseModel):
         default=None, description="For the action present: the id of the recipe the person chose, from the recipes shown."
     )
     reply: str = Field(
-        default="", description="For answer, ask and decline: the full reply to the person. Empty for search and present."
+        default="",
+        description="For answer, ask and decline: the full reply to the person. Empty for search, present and compare.",
+    )
+    compare_ids: list[str] = Field(
+        default_factory=list,
+        description=(
+            "For the action compare: the ids of the recipes the question is about, from the recipes shown. "
+            "Empty when it is not clear which recipes are meant."
+        ),
+    )
+    aspect: Aspect = Field(
+        default="all",
+        description=(
+            "For the action compare: what the question is about. all when no aspect is named; "
+            "other for anything the list does not have."
+        ),
+    )
+    other_aspect: str = Field(
+        default="", description='For the aspect other: the thing asked about, in one or two words ("taste").'
     )
 
 
@@ -165,6 +189,10 @@ class ConversationState(TypedDict, total=False):
     action: str
     reply: str
     pending_choice: str | None  # the id the person chose this turn, before it is loaded
+    compare_ids: list[str]  # what the model said a comparison question is about, before it is checked
+    aspect: str
+    other_aspect: str
+    compared: list[str]  # the ids whose values the reply gives
     brief: dict[str, Any] | None
     result: dict[str, Any] | None
     model_calls: int
