@@ -15,19 +15,19 @@ then archived.
 | Orchestrator and search agents, conversation in the terminal | Done |
 | Comparison questions about the recipes suggested | Done |
 | Total time marked unknown when the recipe does not state it | Done |
-| Language detection: the conversation is held in the person's language | Done, not archived yet |
+| Language detection: the conversation is held in the person's language | Done |
 | Recipe image, memory across sessions | Not started |
 | Tracing and evaluation suite | Not started |
 | Chat interface | Not started |
 
-This README documents the five changes built so far: `add-recipe-data-pipeline`
+This README documents the six changes built so far: `add-recipe-data-pipeline`
 (everything from the raw dataset to a searchable catalog of 30,000 recipes),
 `add-recipes-mcp-server` (that search offered to agents as tools),
 `add-conversation-agents` (the two agents that hold a conversation and find recipes),
-`add-recipe-comparison` (questions about the recipes already suggested) and
+`add-recipe-comparison` (questions about the recipes already suggested),
 `fix-unreliable-total-time` (a recipe's time is a number only when its directions give
-one). A sixth, `add-language-detection` (the conversation is held in the language the
-person writes in), is built and still open under `openspec/changes/`.
+one) and `add-language-detection` (the conversation is held in the language the person
+writes in).
 
 ## What the pipeline does
 
@@ -772,6 +772,7 @@ its design decisions with the alternatives that were rejected, and its task list
 | `2026-12-16-add-conversation-agents` | D1 to D16 | 56 |
 | `2026-12-16-add-recipe-comparison` | D1 to D12 | 37 |
 | `2026-12-16-fix-unreliable-total-time` | D1 to D12 | 62 |
+| `2026-12-17-add-language-detection` | D1 to D14 | 65 |
 
 The requirements and their scenarios live in `openspec/specs/`, one folder per
 capability: `recipe-catalog`, `recipe-search`, `recipes-mcp`, `recipe-agent` and
