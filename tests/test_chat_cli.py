@@ -170,3 +170,149 @@ def test_the_api_key_is_checked_before_the_index(tmp_path):
         cwd=tmp_path, env=env, capture_output=True, text=True, timeout=60,
     )
     assert done.returncode == 2 and S.API_KEY_VAR in done.stderr and "tastyai-data" not in done.stderr
+
+
+# ---------------------------------------------------------------- add-recipe-image 6.x: the image of a chosen recipe
+
+
+def first_shown(**more):
+    return lambda messages: understand("present", chosen_id=latest(messages)[0], **more)
+
+
+def image_chat(paths, service, typed, options=(), choices=1):
+    """A conversation where the person asks for suggestions and then chooses the first one, `choices` times."""
+    import shutil
+
+    from tests.images import KEY
+
+    shutil.rmtree(paths.images, ignore_errors=True)  # no image left by another test
+    orchestrator = scripted(
+        understand("search", description="low-carb italian dinner", low_carb=True),
+        reply_text("Low-carb Italian, coming up.", "Which one would you like?"),
+        *[first_shown() for _ in range(choices)],
+    )
+    search = scripted(call("search_recipes", query="low-carb italian dinner", low_carb=True), submit_found(3))
+    terminal, opened = Terminal("a low-carb italian dinner", *typed, "exit"), []
+    cli.main(
+        ["--data-dir", str(paths.data_dir), *options],
+        models=Models(orchestrator=orchestrator, search=search),
+        read=terminal.read,
+        write=terminal.write,
+        illustrator=cli.make_illustrator(paths, terminal.write, key=KEY, model="test/image-model", transport=service.transport),
+        open_file=opened.append,
+    )
+    return terminal.printed, opened
+
+
+@pytest.mark.slow
+def test_the_image_of_a_chosen_recipe(small_index):
+    """Scenario "The image of a chosen recipe" (6.1, 6.2), the progress line (6.4) and the server stopped (6.7)."""
+    from tastyai.agents import image
+    from tests.images import Service
+
+    paths, service = small_index["child"], Service()
+    printed, opened = image_chat(paths, service, ["the first one", "the first one again"], choices=2)
+
+    first = printed.index("you> the first one")
+    assert printed[first + 1] == cli.GENERATING_LINE == "Generating an image of the dish..."
+    assert printed[first + 2].startswith("\ntastyai> ") and "Ingredients:" in printed[first + 2] and "Directions:" in printed[first + 2]
+    line = printed[first + 3]
+    assert line.startswith("Image of the dish: ") and line.endswith(".png")
+    stored = line.removeprefix("Image of the dish: ")
+    assert stored.startswith(str(paths.images)) and image.accepted(open(stored, "rb").read())
+
+    # The same recipe again: the stored image, so nothing to wait for and no request.
+    again = printed.index("you> the first one again")
+    assert "Ingredients:" in printed[again + 1] and printed[again + 2] == line
+    assert printed.count(cli.GENERATING_LINE) == 1 and len(service.requests) == 1
+
+    assert not any("mage" in entry for entry in printed[:first])  # suggestions: no line about an image
+    assert opened == []  # nothing is opened without the option
+    assert not server_running(paths)
+
+
+@pytest.mark.slow
+def test_no_image(small_index):
+    """Scenario "No image" (6.3): the recipe, then a line saying so. Nothing is opened."""
+    from tests.images import Service, error
+
+    paths = small_index["child"]
+    service = Service(error(402, "Insufficient credits"))
+    printed, opened = image_chat(paths, service, ["the first one"], options=["--open-images"])
+    choice = printed.index("you> the first one")
+    assert printed[choice + 1] == cli.GENERATING_LINE
+    assert "Ingredients:" in printed[choice + 2] and "Directions:" in printed[choice + 2]
+    assert printed[choice + 3] == cli.NO_IMAGE_LINE == "No image could be generated for this recipe."
+    assert opened == [] and len(service.requests) == 1
+    assert not server_running(paths)
+
+
+@pytest.mark.slow
+def test_opening_the_image(small_index):
+    """Scenario "Opening the image" (6.6), with a stand-in for the viewer."""
+    from tests.images import Service
+
+    paths = small_index["child"]
+    printed, opened = image_chat(paths, Service(), ["the first one"], options=["--open-images"])
+    line = next(entry for entry in printed if entry.startswith("Image of the dish: "))
+    assert opened == [line.removeprefix("Image of the dish: ")]
+
+
+@pytest.mark.slow
+def test_run_without_images(small_index):
+    """Scenario "Run without images" (6.5): the recipe, no line about an image, no request."""
+    from tests.images import Service
+
+    paths, service = small_index["child"], Service()
+    printed, opened = image_chat(paths, service, ["the first one"], options=["--no-images", "--open-images"])
+    choice = printed.index("you> the first one")
+    assert "Ingredients:" in printed[choice + 1] and "Directions:" in printed[choice + 1]
+    assert printed[choice + 2] == "you> exit"
+    assert not any(entry.startswith(("Image of the dish", "No image", "Generating")) for entry in printed)
+    assert service.requests == [] and opened == []
+
+
+def test_a_test_never_reaches_the_real_image_service(monkeypatch):
+    """Models given by the caller: no image function is made, whatever key the environment holds."""
+    made = []
+    monkeypatch.setattr(cli, "make_illustrator", lambda *a, **k: made.append(a))
+    with pytest.raises(SystemExit):  # no index in this folder: the command stops before any conversation
+        cli.main(["--data-dir", "/nowhere"], models=chat_models(), read=lambda _: "exit", write=lambda _: None)
+    assert made == []  # and no image function was made before that
+
+
+def test_the_viewer_of_the_system(monkeypatch):
+    started = []
+    monkeypatch.setattr(cli.subprocess, "Popen", lambda command, **_: started.append(command))
+    monkeypatch.setattr(cli.sys, "platform", "darwin")
+    cli.open_with_viewer("/images/dish.png")
+    monkeypatch.setattr(cli.sys, "platform", "linux")
+    monkeypatch.setattr(cli.os, "name", "posix")
+    cli.open_with_viewer("/images/dish.png")
+    assert started == [["open", "/images/dish.png"], ["xdg-open", "/images/dish.png"]]
+
+    def missing(command, **_):
+        raise FileNotFoundError("no viewer")
+
+    monkeypatch.setattr(cli.subprocess, "Popen", missing)
+    cli.open_with_viewer("/images/dish.png")  # no viewer on this machine: the conversation goes on
+
+
+def test_the_command_makes_the_image_function_with_the_models(monkeypatch, tmp_path):
+    """6.1: a real start makes the image function from the key, the image model and the image folder."""
+    from tastyai.agents.image import Illustrator
+
+    monkeypatch.setenv(S.API_KEY_VAR, "test-key-not-real")
+    monkeypatch.setenv(S.IMAGE_MODEL_VAR, "some/image-model")
+    printed = []
+    made = cli.make_illustrator(S.Paths(tmp_path), printed.append)
+    assert isinstance(made, Illustrator) and made.folder == tmp_path / "images" and made.model == "some/image-model"
+    made.on_request()
+    assert printed == [cli.GENERATING_LINE]
+
+    asked = []
+    monkeypatch.setattr(cli, "make_models", chat_models)
+    monkeypatch.setattr(cli, "make_illustrator", lambda paths, write: asked.append(paths.images))
+    with pytest.raises(SystemExit):  # no index in this folder
+        cli.main(["--data-dir", str(tmp_path)], read=lambda _: "exit", write=lambda _: None)
+    assert asked == [tmp_path / "images"]

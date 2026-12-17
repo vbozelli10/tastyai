@@ -113,6 +113,19 @@ TRANSLATION_MAX_SOURCE_CHARS = 6000  # a longer reply is sent in English (13 ful
 TRANSLATION_MAX_CALLS = 2  # per turn, every attempt counted
 # A translated line equal to its English line, with this many words of its own, was left untranslated.
 UNTRANSLATED_MIN_WORDS = 3
+# The image of a chosen recipe (add-recipe-image, design D5, D6, D9, D13)
+IMAGE_API_URL = f"{OPENROUTER_BASE_URL}/images"  # OpenRouter's image API; not the chat API
+IMAGE_MODEL_VAR = "TASTYAI_IMAGE_MODEL"  # optional: without it the default image model is used
+DEFAULT_IMAGE_MODEL = "black-forest-labs/flux-3-image-klein"  # the cheapest that takes a size and a format
+IMAGE_RESOLUTION = "768"  # the smallest size the default model offers
+IMAGE_ASPECT_RATIO = "4:3"
+IMAGE_FORMAT = "png"
+IMAGE_MAX_REQUESTS = 2  # for one image, every attempt counted
+IMAGE_DEADLINE_S = 60  # all the work for one image
+IMAGE_MIN_SIDE_PX = 512  # a smaller picture is not accepted
+IMAGE_TITLE_MAX_CHARS = 80
+IMAGE_MAX_INGREDIENTS = 8
+IMAGE_INGREDIENT_MAX_CHARS = 40
 DEFAULT_RECIPES_WANTED = 3
 MIN_RECIPES_WANTED = 1
 MAX_RECIPES_WANTED = 5
@@ -157,6 +170,11 @@ class Paths:
     @property
     def qdrant(self) -> Path:
         return self.data_dir / "index" / "qdrant"
+
+    @property
+    def images(self) -> Path:
+        """One generated image per chosen recipe (add-recipe-image D7). Not in git."""
+        return self.data_dir / "images"
 
     def stage_output(self, stage: str) -> Path:
         return self.interim / f"{stage}.parquet"

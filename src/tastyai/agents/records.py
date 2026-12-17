@@ -220,6 +220,9 @@ class ConversationState(TypedDict, total=False):
     english_reply: str  # the reply as code wrote it, before any translation
     translated: bool  # the reply sent is a translation
     translation_calls: int
+    # The image of a chosen recipe (add-recipe-image, design D2, D10)
+    presented: dict[str, Any] | None  # the record `present` wrote out this turn, for the image step
+    image: dict[str, Any] | None  # the image result of this turn; None when no image was asked for
 
 
 def new_state() -> dict[str, Any]:

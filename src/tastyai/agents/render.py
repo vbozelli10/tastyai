@@ -19,6 +19,17 @@ REPHRASE = "Sorry, I didn't understand that. Could you say it another way?"
 WHICH_RECIPE = "Which of the recipes would you like? Tell me its name or its number in the list."
 RECIPE_UNAVAILABLE = "Sorry, I couldn't load that recipe right now. Please try again in a moment."
 FALLBACK_ANSWER = "I can help you find a meal to cook. What are you in the mood for?"
+_QUESTION_MARKS = "?？؟"  # also the full-width and the Arabic one
+
+
+def first_question(reply: str) -> str:
+    """A clarifying question as it is sent: the reply up to its first question mark (add-recipe-image D16).
+
+    The model is asked for one question and sometimes writes two. A reply with one
+    question mark, or none, comes back as it was.
+    """
+    ends = [reply.index(mark) for mark in _QUESTION_MARKS if mark in reply]
+    return reply[: min(ends) + 1].strip() if ends else reply
 GREETING = (
     "Hi, I'm TastyAI. Tell me what you feel like eating, and anything that matters: "
     "time, diet, ingredients to avoid."

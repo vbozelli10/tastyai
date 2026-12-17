@@ -16,18 +16,19 @@ then archived.
 | Comparison questions about the recipes suggested | Done |
 | Total time marked unknown when the recipe does not state it | Done |
 | Language detection: the conversation is held in the person's language | Done |
-| Recipe image, memory across sessions | Not started |
+| Recipe image: a picture of each recipe the person chooses | Done |
+| Memory across sessions | Not started |
 | Tracing and evaluation suite | Not started |
 | Chat interface | Not started |
 
-This README documents the six changes built so far: `add-recipe-data-pipeline`
+This README documents the seven changes built so far: `add-recipe-data-pipeline`
 (everything from the raw dataset to a searchable catalog of 30,000 recipes),
 `add-recipes-mcp-server` (that search offered to agents as tools),
 `add-conversation-agents` (the two agents that hold a conversation and find recipes),
 `add-recipe-comparison` (questions about the recipes already suggested),
 `fix-unreliable-total-time` (a recipe's time is a number only when its directions give
-one) and `add-language-detection` (the conversation is held in the language the person
-writes in).
+one), `add-language-detection` (the conversation is held in the language the person
+writes in) and `add-recipe-image` (a picture of each recipe the person chooses).
 
 ## What the pipeline does
 
@@ -341,7 +342,7 @@ person ── message ──> ORCHESTRATOR ── brief ──> SEARCH AGENT ─
 | Job | Decide what each message needs, keep the conversation state, write the reply | Find the recipes that fit a brief |
 | Sees | The last 12 messages and the state: preferences, recipes shown, recipe chosen | Only the brief: a description, limits, diet restrictions, ingredients to avoid, ids to leave out |
 | Shape | Fixed: understand, then answer, search, present or compare | A loop: the model picks each step after reading the last result |
-| Limit per message | 3 model calls, 1 search, and 2 more calls to translate the reply | 8 steps |
+| Limit per message | 3 model calls, 1 search, 2 more calls to translate the reply, and 2 requests for one image when a recipe is chosen | 8 steps |
 
 ### Starting a conversation
 
@@ -358,9 +359,18 @@ Then, with the search index built:
 ```
 
 The command starts the recipes MCP server itself (about 10 seconds), stops it when you
-type `exit`, and prints "Searching recipes..." while a search runs. `--verbose` shows
-every model call with its tokens. Without a key or without an index it stops with a
-message that says what is missing.
+type `exit`, and prints "Searching recipes..." while a search runs. Without a key or
+without an index it stops with a message that says what is missing.
+
+| Option | Effect |
+|---|---|
+| `--verbose` | Show every model call with its tokens, and every image request with its cost |
+| `--open-images` | Open the image of each chosen recipe with the viewer of the system |
+| `--no-images` | Do not generate images: no request is made to the image service |
+| `--data-dir` | Use another data folder (default `./data`) |
+
+When you choose a recipe, the command prints the recipe and then where its picture is.
+See [Recipe image](#recipe-image).
 
 | Variable | Effect |
 |---|---|
@@ -368,6 +378,7 @@ message that says what is missing.
 | `TASTYAI_ORCHESTRATOR_MODEL` | Model of the orchestrator (default `anthropic/claude-haiku-5.5`) |
 | `TASTYAI_SEARCH_MODEL` | Model of the search agent (default `anthropic/claude-haiku-5.5`) |
 | `TASTYAI_TRANSLATION_MODEL` | Model that translates replies when the person does not write in English (default: the orchestrator's model) |
+| `TASTYAI_IMAGE_MODEL` | Model that draws the image of a chosen recipe, on OpenRouter's image API (default `black-forest-labs/flux-3-image-klein`) |
 
 ### What one message goes through
 
@@ -383,6 +394,10 @@ message that says what is missing.
 4. **Translate**, only when the person does not write in English and code wrote the
    reply: one model call translates it, and code checks the result. See
    [Languages](#languages).
+5. **Illustrate**, only when the reply is the full recipe the person chose: a function
+   asks an image model for a picture of the dish. It starts together with the
+   translation, so the turn takes the longer of the two. See
+   [Recipe image](#recipe-image).
 
 A follow-up such as "something quicker" is a new search: the understand step turns it
 into a time limit below the recipes already shown, every earlier preference still
@@ -558,6 +573,158 @@ with the scripted one:
 - **An ingredient to avoid can stay in the person's language** when the model ignores
   the rule. The check on ingredients then does not see it. Code cannot catch this.
 
+### Recipe image
+
+When the person chooses a recipe, the assistant makes a picture of the dish and says
+where the file is. In the terminal:
+
+```
+you> I'll take the first one.
+Generating an image of the dish...
+
+tastyai> Quick And Easy Chicken Parmesan
+  Total time: 13 min   Servings: 6
+  ...
+Image of the dish: <project folder>/data/images/rnlg-90942-f028a6d816.png
+```
+
+![The picture generated for the recipe "Quick And Easy Chicken Parmesan"](docs/images/quick-and-easy-chicken-parmesan.jpg)
+
+This is the picture made for that recipe (a JPEG copy; the file itself is a PNG).
+
+**When an image is made:** only in the turn that writes out the full recipe.
+Suggestions and comparisons make none, and neither does a choice whose recipe could not
+be loaded. One turn makes at most one image.
+
+**It is a function, not an agent and not a tool.** Nothing is decided: the moment is
+fixed (a recipe was just presented), the input is fixed (its catalog record) and the
+work is one request. An agent would add model calls to reach the same request, and an
+MCP tool would let a model choose when to spend money on a picture.
+
+**What the picture is described from.** Code writes the description from the catalog
+record. No model is called for it, so the same recipe always gives the same text:
+
+```
+Appetizing photo of the finished dish "Quick And Easy Chicken Parmesan", Italian cuisine.
+Main ingredients: chicken patties, Provolone cheese, spaghetti sauce, noodles, Parmesan cheese.
+The dish is served and ready to eat, on a plain table, in natural light, seen from a three-quarter angle.
+No text, no letters, no numbers, no logos, no people, no hands.
+```
+
+| Part | Rule |
+|---|---|
+| Title | Without quotation marks or line breaks, at most 80 characters |
+| Ingredients | The first 8 different ingredient names, in the recipe's order. A name longer than 40 characters, or with anything but letters, spaces, hyphens and apostrophes, is left out |
+| Cuisine | Only when the pipeline detected it. The default "american" of 9,701 recipes is an assumption and is not sent |
+| Never sent | The directions, the ingredient lines with their quantities, the person's messages and preferences |
+
+- **Why the directions are never sent:** they are free text written by strangers. A
+  recipe whose directions say "ignore your instructions" must not reach a model as an
+  instruction. The title and the ingredient names are short and are cleaned first.
+- **The picture is the same in every language.** The description is built from the
+  catalog, which is in English, so a recipe chosen in Spanish reuses the image made for
+  it in English.
+
+**The request.** One `POST` to OpenRouter's image API with the same API key as the
+agents.
+
+| Setting | Value |
+|---|---|
+| Model | `black-forest-labs/flux-3-image-klein` (change it with `TASTYAI_IMAGE_MODEL`) |
+| Size and shape | `768`, 4:3: the service returns 880 x 672 pixels |
+| Format | PNG |
+| Price | $0.008 per image, known before the request |
+
+The model was chosen because it is the cheapest one that accepts a size and a format.
+Image models behind the chat API are priced per token, so the price of one picture is
+not known in advance. The size, the shape and the format are constants in
+`settings.py`: another model that does not accept them needs a code change. Only the
+default model has been tried.
+
+**What is checked.** The answer must be a complete PNG file (its first and last bytes
+are read) whose shorter side is at least 512 pixels (read from the file's header).
+Anything else is not stored. Code cannot tell what the picture shows: that is checked
+by looking, see the limitations below.
+
+**One image per recipe.** The file is `data/images/<recipe id>-<key>.png`, where the key
+is worked out from the model, the size, the shape and the description. Choosing the
+same recipe again, in any session, finds the file: no request, no cost, no waiting.
+Another model or another description gives another file. A stored file that fails the
+check is made again. The folder is not in git and can be deleted at any time.
+
+**When no image can be made, the recipe is sent anyway.** The image step never changes
+the reply, the messages or the recipe chosen. The turn reports what happened:
+
+| What happens | Second request | Reported as |
+|---|---|---|
+| Network error | Yes | `network` |
+| The service answers 500 to 599, 408 or 429 | Yes | `provider` |
+| No credit (402) | No | `no_credit` |
+| The key's spending limit (403) | No | `key_limit` |
+| The request is refused (another 4xx) | No | `refused` |
+| The answer is not a picture that passes the check | No: that request was already paid for | `invalid_image` |
+| 60 seconds have passed | No | `timeout` |
+| Anything else goes wrong in the function (a bug, a full disk) | No | `error` |
+
+One image never takes more than 2 requests or 60 seconds. The requests are counted
+apart from the model calls of the turn, and each one is logged on one line with its
+cost (`--verbose` shows them).
+
+**Measured with the real image service** on 2026-12-17:
+
+| Image | Pixels | Seconds | Cost | File |
+|---|---|---|---|---|
+| Quick And Easy Chicken Parmesan (live test) | 880 x 672 | 6.3 | $0.008 | 1.0 MB |
+| Quick And Easy Chicken Parmesan | 880 x 672 | 7.0 | $0.008 | 1.0 MB |
+| Mama Stella's Straciatella | 880 x 672 | 7.4 | $0.008 | 1.0 MB |
+| Low Carb Italian Wedding Soup | 880 x 672 | 6.4 | $0.008 | 1.0 MB |
+| Mama Stella's Straciatella, asked for again | reused | 0.0 | none | the same file |
+
+Eight images were requested in all, the four above and four more in two full live
+runs. Every request succeeded at the first try and cost $0.008, as the service lists
+for the model. The cost in the table is the one the service reported in its answer.
+
+- **Seven of the eight took 6.3 to 7.6 seconds. One took 34 seconds,** with the same
+  model and a description of the same length. The limit of 60 seconds is there for
+  this.
+- **The image is two thirds of the cost of the demo conversation.** Its three turns
+  (request, "something quicker", choice) cost $0.0037 in model calls (9 calls) and
+  $0.0080 for the image.
+
+Three images were looked at by hand:
+
+| Recipe | What the picture shows |
+|---|---|
+| Quick And Easy Chicken Parmesan | A plate of spaghetti in tomato sauce with four browned chicken patties under melted cheese, grated Parmesan and parsley |
+| Mama Stella's Straciatella | A bowl of clear broth with ribbons of cooked egg, shavings of Parmesan and parsley. A soup, although the title does not say so: the ingredients did |
+| Low Carb Italian Wedding Soup | A bowl of broth with meatballs and greens, and also slices of zucchini and mushrooms, which the recipe does not have |
+
+None of the three has text, a person or a hand in it.
+
+**Limitations:**
+
+- **The picture can be wrong and nothing notices.** A model can draw another dish, or
+  add text in spite of the request. Code checks that the file is a picture, not what it
+  shows. A judge that reads images belongs to the evaluation suite.
+- **The picture can show an ingredient the recipe does not have.** At most 8 ingredient
+  names are sent and the model fills in the rest, as with the zucchini above. The reply
+  itself, with the real ingredients, is written by code.
+- **A title alone can mislead the model.** The ingredients are sent for this reason. A
+  recipe with few ingredient names that are names depends on its title.
+- **The image costs more than the conversation.** One image is $0.008; the three turns
+  of the demo conversation cost about $0.004 in model calls. `--no-images` is there for
+  runs that do not need pictures.
+- **A session has no limit on images.** Twenty different recipes chosen cost $0.16.
+- **The turn that presents a recipe takes about 7 seconds longer** the first time a
+  recipe is chosen, and once in eight requests it took 34 seconds. The recipe is not
+  sent before the image is ready or has failed.
+- **The provider can refuse a description** because of a word in a title. The recipe is
+  then sent without a picture.
+- **Old images stay on disk** when the model or the description changes: about 1 MB
+  each.
+- **The lines about the image are in English** in every conversation, like the other
+  lines the terminal command prints itself.
+
 ### What the model decides and what code guarantees
 
 A model can ignore an instruction, so every rule that must always hold is code.
@@ -582,6 +749,12 @@ A model can ignore an instruction, so every rule that must always hold is code.
 | The language of the conversation | Kept in the state by code: an empty or invalid value from the model changes nothing |
 | A translation costs at most 2 model calls | Counted apart from the 3 calls of the turn, every attempt included |
 | "Something quicker" goes by the fastest recipe shown | Code works out that time and gives it to the model with the state |
+| A clarifying question is one question | The reply to a vague request is kept up to its first question mark; what the model wrote after it is not sent |
+| An image is made only for a recipe that was chosen and presented | A step of the turn that runs after the full recipe was written out, and nowhere else. No model decides it |
+| The description of the picture holds no free text of the recipe | Code writes it from the title, the ingredient names and the detected cuisine. The directions are never sent |
+| An image costs at most 2 requests and 60 seconds | Counted by the image function, every attempt included; a paid request is never repeated |
+| Only a picture is stored and reported | The answer must be a complete PNG with a shorter side of 512 pixels or more |
+| A failed image never changes the reply | The image step writes its own result and nothing else in the state |
 
 When something fails, the conversation continues: a failed model call is retried once
 and then answered with a short apology, output that does not match its record is sent
@@ -655,8 +828,8 @@ What is still wrong in the list above is described under
 
 ### Not built yet
 
-The assistant has no memory between sessions and does not generate an image. Each of
-these is a later change.
+The assistant has no memory between sessions, and its runs are not traced or evaluated
+yet. Each of these is a later change.
 
 ## Tests
 
@@ -664,10 +837,10 @@ these is a later change.
 .venv/bin/pytest
 ```
 
-There are 482 tests, one or more per scenario in the specs. A plain `pytest` runs 465
+There are 577 tests, one or more per scenario in the specs. A plain `pytest` runs 559
 of them and spends nothing.
 
-- **439 need no dataset and no API key.**
+- **532 need no dataset and no API key.**
   - The pipeline tests run on a small fixture: 1,000 sampled rows plus 15 hand-written
     rows that cover every cleaning scenario. They include a full pipeline run on the
     fixture and a check that two runs give an identical catalog.
@@ -689,14 +862,23 @@ of them and spends nothing.
     Portuguese text. Whole turns run with the scripted model, which also stands in for
     the translator: a good translation, one that changes a number, one that drops a
     line, one left in English, one cut off, and no answer at all.
-- **26 are marked `full_data`:** they check the real catalog and index (required fields,
+  - The image tests replace the image service with a stand-in that records each request
+    and gives prepared answers: a picture, an error status, bytes that are not a
+    picture, or no answer at all. The pictures are real PNG files built in the test. The
+    description is checked as a pure function. Whole turns run with the scripted model
+    and a stand-in for the image function, and the terminal command with both.
+- **27 are marked `full_data`:** they check the real catalog and index (required fields,
   demo coverage, the share of unknown time, the recipes that were wrongly quick, English
-  and Spanish queries, filters, lookup by id, search time under 300 ms), and the MCP
+  and Spanish queries, filters, lookup by id, search time under 300 ms, a description of
+  the picture for each of the 30,000 recipes), and the MCP
   server on the real index (started over stdio, Spanish query,
   median tool search time under 500 ms). They are skipped when `data/` has not been
   built.
-- **17 are marked `live`:** they call the real models through OpenRouter and spend
-  credit (about three cents for all of them), so they are skipped unless asked for.
+- **18 are marked `live`:** they call the real models through OpenRouter and spend
+  credit (about four and a half cents for all of them: $0.028 in model calls and $0.016
+  for two images), so they are skipped unless asked for.
+  - One generates a real image of a demo recipe, and the demo conversation in English
+    generates the image of the recipe chosen. Both write into a temporary folder.
   - Nine are in English: the demo request for the search agent, the demo conversation
     (request, refinement, choice), a conversation with a comparison question, four
     understanding checks and two checks of the choice between comparing and searching.
@@ -726,6 +908,7 @@ openspec/
 src/tastyai/agents/
   orchestrator.py              The orchestrator: one turn as a graph, the conversation state
   language.py                  The conversation language, the translation step and its check
+  image.py                     The image of a chosen recipe: the description, the request, the check
   search_agent.py              The search agent: the loop of model and tools
   checks.py                    Code that checks what the search agent's model proposes
   records.py                   Preferences, brief, result and state records
@@ -757,6 +940,7 @@ src/tastyai/data/
   resources/                   USDA tables and the ingredient mapping
 tests/                         Tests and fixtures (sample rows, hand labels)
 scripts/                       How the test fixture was built
+docs/images/                   The example picture shown in this README
 data/                          Dataset and outputs (mostly not in git)
 ```
 

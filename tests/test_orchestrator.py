@@ -107,6 +107,58 @@ def test_request_too_vague_to_search():
     assert search.briefs == []
 
 
+TWO_QUESTIONS = "Sounds good! What kind of meal are you in the mood for? Any cuisine or dietary need?"
+
+
+def test_the_model_writes_two_questions():
+    """Scenario "The model writes two questions" (add-recipe-image 9.1)."""
+    turns, state, search, _ = talk(scripted(understand("ask", reply=TWO_QUESTIONS)), ["I'm hungry"])
+    assert turns[0].action == "ask" and turns[0].reply == "Sounds good! What kind of meal are you in the mood for?"
+    assert state["messages"][-1]["content"] == turns[0].reply and search.briefs == []  # what was sent is what is kept
+
+
+def test_two_questions_in_spanish():
+    """Scenario "Two questions in Spanish": the model wrote the reply, so it is not translated, only cut."""
+    model = scripted(understand("ask", reply="¿Qué te gustaría comer? ¿Alguna cocina en particular?", language="es"))
+    turns, _, _, _ = talk(model, ["tengo hambre"])
+    assert turns[0].reply == "¿Qué te gustaría comer?" and turns[0].language == "es"
+    assert turns[0].translation_calls == 0 and turns[0].model_calls == 1
+
+
+@pytest.mark.parametrize(
+    "reply",
+    ["What kind of food are you in the mood for?", "Tell me what you feel like eating.", "¿Qué te apetece?"],
+)
+def test_one_question_or_none_is_sent_as_written(reply):
+    """add-recipe-image 9.2."""
+    turns, _, _, _ = talk(scripted(understand("ask", reply=reply)), ["I'm hungry"])
+    assert turns[0].reply == reply
+
+
+@pytest.mark.parametrize("action", ["answer", "decline"])
+def test_only_a_clarifying_question_is_cut(action):
+    """add-recipe-image 9.2: an answer or a decline may hold two questions."""
+    turns, _, _, _ = talk(scripted(understand(action, reply=TWO_QUESTIONS)), ["hello"])
+    assert turns[0].reply == TWO_QUESTIONS
+
+
+def test_first_question():
+    from tastyai.agents.render import first_question
+
+    assert first_question("One? Two? Three.") == "One?"
+    assert first_question("何が食べたいですか？ 和食ですか？") == "何が食べたいですか？"
+    assert first_question("No question here.") == "No question here." and first_question("") == ""
+    assert first_question("Which one?  ") == "Which one?"
+
+
+def test_the_prompt_asks_for_one_question():
+    """add-recipe-image 9.3."""
+    from tastyai.agents import prompts
+
+    assert "ONE short question" in prompts.ORCHESTRATOR_SYSTEM
+    assert "ends with its only question mark" in prompts.ORCHESTRATOR_SYSTEM
+
+
 def test_clear_request():
     model = scripted(
         understand("search", description="vegetarian dinner", vegetarian=True, max_total_minutes=40), reply_text()

@@ -26,3 +26,6 @@ qdrant_storage/
 # Pipeline outputs (the quality report in data/catalog/ is kept)
 data/catalog/*.parquet
 data/index/
+
+# Generated images of chosen recipes
+data/images/

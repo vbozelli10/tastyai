@@ -7,10 +7,14 @@ One turn is a small graph with a fixed shape:
                \\-> present --/            the chosen recipe, written out in full
                \\-> compare -/             a question about recipes already shown
 
+    present --> illustrate                the image of the chosen recipe, while the reply is translated
+
 The first step is one model call with structured output. What follows is decided
 by code from its `action`, so a turn has a known maximum number of model calls.
 The last step, `localize`, translates a reply that code wrote when the conversation
 is not in English, and ends the turn (add-language-detection, design D5).
+`illustrate` asks for the image of a recipe that was just presented, and for nothing
+else: it is a plain function call, not a decision of a model (add-recipe-image, D1, D2).
 """
 
 from __future__ import annotations
@@ -27,6 +31,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
 from tastyai.agents import comparison, language, prompts, render
+from tastyai.agents.image import ImageResult
 from tastyai.agents.llm import (
     BudgetExceeded,
     CallCounter,
@@ -52,6 +57,7 @@ from tastyai.data import settings as S
 log = logging.getLogger("tastyai.agents")
 
 SearchRunner = Callable[[SearchBrief], Awaitable[SearchResult]]
+Illustrate = Callable[[dict[str, Any]], Awaitable[ImageResult]]  # a catalog record in, an image result out
 SEARCHING = "searching"
 TURN_STEPS = ("respond", "search", "present", "compare")  # what can follow the understand step
 
@@ -72,6 +78,7 @@ class Turn:
     translated: bool = False  # the reply is a translation of what code wrote
     translation_calls: int = 0  # counted apart from model_calls
     english_reply: str = ""  # what code wrote, before translation; empty when the model wrote the reply
+    image: ImageResult | None = None  # the image of the recipe chosen this turn; None when none was asked for
 
 
 def _recipe_line(recipe: dict[str, Any], position: int | None) -> str:
@@ -137,10 +144,12 @@ class Conversation:
         session_id: str | None = None,
         on_event: Callable[[str], None] | None = None,
         translator: Any | None = None,
+        illustrator: Illustrate | None = None,
     ):
         self.search = search
         self.tools = tools
         self.on_event = on_event
+        self.illustrator = illustrator  # without one, the conversation runs with images switched off
         self.translator = translator or model  # without one, the orchestrator's model translates (D8)
         self.understand_model = bind_record(
             model, Understanding, "understand", "Record what this message needs and the updated preferences."
@@ -161,11 +170,15 @@ class Conversation:
         graph.add_node("present", self._present)
         graph.add_node("compare", self._compare)
         graph.add_node("localize", self._localize)
+        graph.add_node("illustrate", self._illustrate)
         graph.add_edge(START, "understand")
         graph.add_conditional_edges("understand", self._route, {node: node for node in TURN_STEPS})
         for node in TURN_STEPS:
             graph.add_edge(node, "localize")
         graph.add_edge("localize", END)
+        # The image and the translation start together: the turn takes the longer of the two (D2).
+        graph.add_edge("present", "illustrate")
+        graph.add_edge("illustrate", END)
         return graph.compile(checkpointer=InMemorySaver())
 
     @staticmethod
@@ -234,6 +247,9 @@ class Conversation:
                 update.update(action="ask", **self._close(state, render.WHICH_RECIPE))
         elif understanding.action != "search" and not update["reply"]:
             update.update(self._close(state, render.FALLBACK_ANSWER))
+        elif understanding.action == "ask":
+            # One clarifying question, whatever the model wrote (add-recipe-image D16).
+            update["reply"] = render.first_question(update["reply"])
         return update
 
     async def _respond(self, state: ConversationState) -> dict[str, Any]:
@@ -382,7 +398,27 @@ class Conversation:
         if record is None:
             return self._close(state, render.RECIPE_UNAVAILABLE)
         keep = [record.get("title"), record.get("link")]
-        return {"chosen_id": recipe_id, **self._close(state, render.full_recipe(record), keep)}
+        return {
+            "chosen_id": recipe_id,
+            "presented": record,  # for the image step: the record is not read a second time
+            **self._close(state, render.full_recipe(record), keep),
+        }
+
+    async def _illustrate(self, state: ConversationState) -> dict[str, Any]:
+        """Ask for the image of the recipe that was just presented (add-recipe-image D1, D2).
+
+        This step writes the image result and nothing else: never the reply, the
+        messages or the recipe chosen. A failed image is a result like any other.
+        """
+        record = state.get("presented")
+        if record is None or self.illustrator is None:
+            return {"image": None}
+        try:
+            result = await self.illustrator(record)
+        except Exception as e:  # the image function does not raise; a stand-in or a bug might
+            log.warning("image step failed for recipe %s: %s", record.get("id"), e)
+            result = ImageResult(status="failed", reason="error", detail=type(e).__name__)
+        return {"image": result.model_dump()}
 
     async def _localize(self, state: ConversationState) -> dict[str, Any]:
         """End the turn: translate a reply that code wrote, then add both messages to the history (D5).
@@ -432,6 +468,8 @@ class Conversation:
             "english_reply": "",
             "translated": False,
             "translation_calls": 0,
+            "presented": None,
+            "image": None,
         }
         values = await self.graph.ainvoke(turn_input, self.config)
         return Turn(
@@ -447,6 +485,7 @@ class Conversation:
             translated=bool(values.get("translated")),
             translation_calls=values.get("translation_calls") or 0,
             english_reply=values.get("english_reply") or "",
+            image=ImageResult.model_validate(values["image"]) if values.get("image") else None,
         )
 
     async def state(self) -> dict[str, Any]:

@@ -9,7 +9,9 @@ import re
 
 import pytest
 
-from tastyai.agents.llm import make_models
+from tastyai.agents import image
+from tastyai.agents.image import Illustrator
+from tastyai.agents.llm import api_key, make_models
 from tastyai.agents.orchestrator import Conversation
 from tastyai.agents import render
 from tastyai.agents.records import Preferences, RecommendedRecipe, SearchBrief, SearchResult
@@ -24,6 +26,8 @@ USAGE = re.compile(r"model call (\S+): model=(\S+) input_tokens=(\d+) output_tok
 SECONDS = re.compile(r"model call (\S+): .* output_tokens=(\d+) seconds=([\d.]+)")
 # anthropic/claude-haiku-5.5 on OpenRouter, US dollars per million tokens: the default model of every agent.
 PRICE_IN, PRICE_OUT = 0.10, 0.50
+IMAGE_REQUEST = re.compile(r"image request: model=(\S+) outcome=(\S+) cost_usd=(\S+) seconds=([\d.]+)")
+IMAGE_MAX_COST_USD = 0.02  # one image with the default model and size is listed at $0.008
 
 
 @pytest.fixture
@@ -57,6 +61,13 @@ def usage(caplog, request):
             f"slowest {translations[-1][0]:.1f} s"
         )
     print(f"[usage]   models: {sorted({model for _, model, _, _ in calls})}")
+    requests = [m.groups() for m in map(IMAGE_REQUEST.search, messages) if m]
+    if requests:  # add-recipe-image: counted apart from the model calls, and paid per image
+        paid = [float(cost) for _, _, cost, _ in requests if cost != "?"]
+        print(
+            f"[usage]   image requests: {len(requests)} ({', '.join(outcome for _, outcome, _, _ in requests)}), "
+            f"${sum(paid):.4f}, models: {sorted({model for model, _, _, _ in requests})}"
+        )
 
 
 class NoSearch:
@@ -85,6 +96,7 @@ def one_message(text):
         return turn, await conversation.state()
 
     turn, state = run(go())
+    assert turn.image is None  # add-recipe-image 7.4: no recipe was chosen, so no image was asked for
     print(f"\n[language] {turn.language} translated={turn.translated} translation_calls={turn.translation_calls}")
     return turn, state, search
 
@@ -116,12 +128,14 @@ def test_low_carb_italian_dinner_in_30_minutes(full_paths, usage):
 
 @pytest.mark.full_data
 @pytest.mark.slow
-def test_request_refinement_and_choice(full_paths, usage):
+def test_request_refinement_and_choice(full_paths, usage, tmp_path):
     async def go():
         models = make_models()
         async with open_recipe_tools(full_paths) as tools:
             agent = await SearchAgent.create(models.search, tools)
-            conversation = Conversation(models.orchestrator, agent.run, tools)
+            # add-recipe-image 7.3: the real image function, into a folder of this test
+            illustrator = Illustrator(api_key(), tmp_path / "images")
+            conversation = Conversation(models.orchestrator, agent.run, tools, illustrator=illustrator)
             first = await conversation.send("Hi, I'm looking for a low-carb Italian dinner.")
             after_first = await conversation.state()
             second = await conversation.send(
@@ -155,6 +169,14 @@ def test_request_refinement_and_choice(full_paths, usage):
     assert third.action == "present"
     assert final["chosen_id"] == after_second["last_suggested"][0]
     assert "Ingredients:" in third.reply and "Directions:" in third.reply
+    # Scenario "An image of the chosen recipe" (add-recipe-image 7.3)
+    assert first.image is None and second.image is None  # suggestions: no image
+    picture = third.image
+    print(f"\n[image] {image_report(picture)}")
+    assert picture.status == "generated" and picture.requests <= 2
+    assert final["chosen_id"] in picture.path and picture.path.endswith(".png")
+    assert image.accepted(open(picture.path, "rb").read()) == (picture.width, picture.height)
+    assert picture.cost_usd is None or picture.cost_usd <= IMAGE_MAX_COST_USD
     for turn in (first, second, third):
         assert turn.model_calls <= 3 and turn.search_runs <= 1
         assert turn.language == "en" and turn.translation_calls == 0  # add-language-detection 8.8: English is untouched
@@ -239,6 +261,7 @@ def after_suggestions(full_paths, caplog, follow_up):
             return turn, before, search
 
     turn, before, search = run(go())
+    assert turn.image is None  # add-recipe-image 7.4: these conversations have no image function
     print(f"[follow-up] action={turn.action} aspect={turn.aspect!r} compared={turn.compared}")
     print(turn.reply)
     return turn, before, search
@@ -320,6 +343,7 @@ def report(number, turn):
         f"translation_calls={turn.translation_calls} model_calls={turn.model_calls} search_runs={turn.search_runs}"
     )
     print(turn.reply)
+    assert turn.image is None  # add-recipe-image 7.4: these conversations have no image function
 
 
 def translation_summary(turns):
@@ -500,3 +524,40 @@ def test_ingredient_to_avoid_in_spanish_live(usage):
     preferences = Preferences.model_validate(state["preferences"])
     print(f"\n[understood] action={turn.action} preferences={preferences.model_dump()}")
     assert preferences.avoid_ingredients == ["mushrooms"] and turn.language == "es"
+
+
+# ---------------------------------------------------------------- add-recipe-image 7.x
+
+
+def image_report(result):
+    """One image: what it is, what it took and what it cost (task 7.2)."""
+    import os
+
+    size = f"{os.path.getsize(result.path):,} bytes" if result.path else "no file"
+    cost = "not reported" if result.cost_usd is None else f"${result.cost_usd:.4f}"
+    return (
+        f"status={result.status} model={result.model} width={result.width} height={result.height} "
+        f"seconds={result.seconds} cost={cost} requests={result.requests} file={size} reason={result.reason!r}"
+    )
+
+
+@pytest.mark.full_data
+def test_an_image_of_a_demo_recipe_live(full_paths, tmp_path, usage):
+    """Scenario "An image of a demo recipe": one real image of the first recipe of the demo conversation."""
+    import polars as pl
+
+    record = pl.read_parquet(full_paths.catalog).filter(pl.col("id") == "rnlg-90942").to_dicts()[0]
+    illustrator = Illustrator(api_key(), tmp_path / "images")
+    print(f"\n[image] description:\n{image.describe(record)}")
+    result = run(illustrator(record))
+    print(f"[image] {image_report(result)} detail={result.detail!r}")
+
+    assert result.status == "generated", result.reason
+    data = open(result.path, "rb").read()
+    assert data.startswith(image.PNG_SIGNATURE) and image.png_size(data) == (result.width, result.height)
+    assert min(result.width, result.height) >= 512
+    assert result.requests <= 2 and result.seconds <= 60
+    assert result.cost_usd is None or result.cost_usd <= IMAGE_MAX_COST_USD
+
+    again = run(illustrator(record))  # the stored file: no request, no cost
+    assert (again.status, again.requests, again.cost_usd, again.path) == ("reused", 0, None, result.path)
