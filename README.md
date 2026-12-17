@@ -631,9 +631,7 @@ its design decisions with the alternatives that were rejected, and its task list
 | `2026-12-16-add-recipes-mcp-server` | D1 to D10 | 34 |
 | `2026-12-16-add-conversation-agents` | D1 to D16 | 56 |
 | `2026-12-16-add-recipe-comparison` | D1 to D12 | 37 |
-
-The change in progress, `openspec/changes/fix-unreliable-total-time/`, has decisions D1
-to D12 and 62 tasks.
+| `2026-12-16-fix-unreliable-total-time` | D1 to D12 | 62 |
 
 The requirements and their scenarios live in `openspec/specs/`, one folder per
 capability: `recipe-catalog`, `recipe-search`, `recipes-mcp`, `recipe-agent` and
