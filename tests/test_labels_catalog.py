@@ -175,4 +175,21 @@ def test_rerun_gives_identical_catalog(fixture_catalog_paths, tmp_path):
         stage.run(second)
     first_df = pl.read_parquet(fixture_catalog_paths.catalog)
     second_df = pl.read_parquet(second.catalog)
-    assert first_df.equals(second_df)
+    assert first_df.equals(second_df), catalog_difference(first_df, second_df)
+
+
+def catalog_difference(first: pl.DataFrame, second: pl.DataFrame, show: int = 3) -> str:
+    """What differs between two catalogs: the columns, how many recipes, and a few values."""
+    if first.shape != second.shape or first.columns != second.columns:
+        return f"shapes {first.shape} and {second.shape}, columns {first.columns} and {second.columns}"
+    if first["id"].to_list() != second["id"].to_list():
+        only = sorted(set(first["id"]) ^ set(second["id"]))
+        return f"the recipes differ: {only[:10]}" if only else "the same recipes in another order"
+    notes = []
+    for column in first.columns:
+        a, b = first[column].to_list(), second[column].to_list()
+        rows = [i for i, (x, y) in enumerate(zip(a, b, strict=True)) if x != y]
+        if rows:
+            values = [(first["id"][i], first["title"][i], a[i], b[i]) for i in rows[:show]]
+            notes.append(f"{column}: {len(rows)} recipes differ, e.g. {values}")
+    return "; ".join(notes) or "equals() is False, but no value differs"
