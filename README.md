@@ -531,7 +531,7 @@ tolerances; rules have none. Flips (an expected behaviour that changed) are alwa
 listed. A run stops before its next case at its cost cap ($0.75 by default).
 
 **Measured** on 2026-12-18, every case with the judge. The first two runs are before the
-fixes of `fix-evaluation-findings`; the third is after them, and is the current baseline:
+fixes of `2026-12-18-fix-evaluation-findings`; the third is after them, and is the current baseline:
 
 | | First run | Second run | After the fixes (baseline) |
 |---|---|---|---|
@@ -780,6 +780,7 @@ was ticked only when its check passed. Archiving merged the deltas into
 | `2026-12-17-add-session-memory` | Memory across sessions | D1–D19 | 76 |
 | `2026-12-17-add-tracing` | Traces in LangFuse and usage per turn | D1–D17 | 66 |
 | `2026-12-17-add-evaluation-suite` | Checks, judge, scores, baseline, CI | D1–D17 | 57 |
+| `2026-12-18-fix-evaluation-findings` | Translations sent in part, the number of recipes asked for, "something with beef?" | D1–D9 | 34 |
 
 The capabilities: `recipe-catalog`, `recipe-search`, `recipes-mcp`, `recipe-agent`,
 `conversation-orchestrator`, `recipe-image`, `session-memory`, `conversation-tracing`,
