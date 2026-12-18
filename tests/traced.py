@@ -49,6 +49,7 @@ class KeepingSink:
         self.fail_at = fail_at  # after how many calls of that kind
         self.calls = 0
         self.sent = 0
+        self.scores: list = []
 
     def open(self, rec: Record, labels: TraceLabels | None) -> None:
         if self.fail_on == "open":
@@ -75,6 +76,11 @@ class KeepingSink:
     def send(self, timeout_s: float) -> bool:
         self.sent += 1
         return True
+
+    def score(self, score) -> None:
+        if self.fail_on == "score":
+            raise RuntimeError("the sink broke")
+        self.scores.append(score)
 
     @property
     def labels(self) -> list[TraceLabels]:

@@ -47,6 +47,8 @@ class TracingService:
     checks: int = 0
     batches: int = 0
     spans: list[Span] = field(default_factory=list)
+    scores: list[dict[str, Any]] = field(default_factory=list)  # the bodies of POST /api/public/scores
+    refuse_scores: bool = False
     public_key: str = field(default_factory=lambda: f"pk-lf-test-{uuid.uuid4().hex[:12]}")  # one client per test
     secret_key: str = "sk-lf-test-not-real"
 
@@ -103,6 +105,12 @@ class TracingService:
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                     return None
+                if self.path.endswith("/api/public/scores"):
+                    if service.refuse_scores:
+                        return self._answer(500, {"message": "scores are refused"})
+                    sent = json.loads(body or b"[]")
+                    service.scores.extend(sent if isinstance(sent, list) else [sent])
+                    return self._answer(200, {"id": "score"})
                 return self._answer(200, {})
 
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)

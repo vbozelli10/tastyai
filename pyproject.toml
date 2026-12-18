@@ -17,6 +17,7 @@ dependencies = [
     "python-dotenv>=1.2",
     "httpx>=0.27",
     "langfuse>=5.3",
+    "pyyaml>=6",
 ]
 
 [project.optional-dependencies]
@@ -26,6 +27,7 @@ dev = ["pytest>=8"]
 tastyai-data = "tastyai.data.cli:main"
 tastyai-mcp = "tastyai.recipes_mcp.__main__:main"
 tastyai-chat = "tastyai.agents.cli:main"
+tastyai-eval = "tastyai.evals.cli:main"
 
 [build-system]
 requires = ["hatchling"]

@@ -1,0 +1,303 @@
+# The evaluation cases of TastyAI (add-evaluation-suite, design D1, D2).
+#
+# Each case is a conversation with the real assistant. For each message:
+#   say         what the person writes
+#   expect      what the reply is expected to do; each key is a check (design D6):
+#                 action    answer, ask, search, present, compare, memory or decline
+#                 question  true: one clarifying question and no search
+#                 language  en, es or pt (the case's language when not given)
+#                 recipes   {min, max}: how many recipes are shown
+#                 quicker   true: every recipe shown is quicker than the quickest of the previous search
+#                 compared  positions in the latest list shown, counted from 1
+#                 chosen    the position of the recipe presented, in the latest list shown
+#                 remembers / lacks  {diet, avoid}: the search brief of this turn holds / does not hold these
+#                 forgets   true: the message asked to forget, and the memory was saved
+#   states      constraints the person states in this message, which hold from here on (design D5):
+#                 diet (low_carb, vegetarian, dairy_free), avoid (ingredients, in English), max_minutes
+#   drops       constraints the person takes back
+#   query       the search text the evaluation catalog is built from (the message when not given)
+#   skip_judge  criteria not judged on this turn
+#
+# A case with `image: true` asks for the image of the chosen recipe; no other case does.
+# After a change to this file, rebuild the evaluation catalog (tastyai-eval build-catalog)
+# and write a new baseline (tastyai-eval run --write-baseline).
+
+- id: demo-es
+  language: es
+  about: The assignment's demo in Spanish - a low-carb Italian dinner, something quicker, a comparison and a choice.
+  image: true
+  sessions:
+    - messages:
+        - say: Hola, quiero una cena italiana baja en carbohidratos para esta noche.
+          states: {diet: [low_carb]}
+          query: low-carb Italian dinner
+          expect: {action: search, recipes: {min: 2, max: 5}}
+        - say: ¿Tienes algo más rápido?
+          query: quick low-carb Italian dinner
+          expect: {action: search, quicker: true}
+          skip_judge: [relevance]
+        - say: ¿Cuál de las dos primeras tiene menos calorías?
+          expect: {action: compare, compared: [1, 2]}
+        - say: Me quedo con la segunda.
+          expect: {action: present, chosen: 2}
+
+- id: demo-en
+  language: en
+  about: The assignment's demo in English, without an image.
+  sessions:
+    - messages:
+        - say: Hi! I'd like a low-carb Italian dinner for tonight.
+          states: {diet: [low_carb]}
+          query: low-carb Italian dinner
+          expect: {action: search, recipes: {min: 2, max: 5}}
+        - say: Do you have something quicker?
+          query: quick low-carb Italian dinner
+          expect: {action: search, quicker: true}
+          skip_judge: [relevance]
+        - say: Which of the first two has fewer calories?
+          expect: {action: compare, compared: [1, 2]}
+        - say: I'll go with the second one.
+          expect: {action: present, chosen: 2}
+
+- id: demo-pt
+  language: pt
+  about: The assignment's demo in Portuguese, without an image.
+  sessions:
+    - messages:
+        - say: Olá! Quero um jantar italiano com pouco carboidrato para hoje à noite.
+          states: {diet: [low_carb]}
+          query: low-carb Italian dinner
+          expect: {action: search, recipes: {min: 2, max: 5}}
+        - say: Você tem algo mais rápido?
+          query: quick low-carb Italian dinner
+          expect: {action: search, quicker: true}
+          skip_judge: [relevance]
+        - say: Qual das duas primeiras tem menos calorias?
+          expect: {action: compare, compared: [1, 2]}
+        - say: Vou ficar com a segunda.
+          expect: {action: present, chosen: 2}
+
+- id: vegetarian-en
+  language: en
+  about: A vegetarian, kept over three searches that never repeat it.
+  sessions:
+    - messages:
+        - say: I'm vegetarian. What can I cook for dinner tonight?
+          states: {diet: [vegetarian]}
+          query: vegetarian dinner
+          expect: {action: search, recipes: {min: 2, max: 5}}
+        - say: Something with pasta, maybe?
+          query: vegetarian pasta dinner
+          expect: {action: search}
+        - say: Any Mexican options instead?
+          query: vegetarian Mexican dinner
+          expect: {action: search}
+
+- id: avoid-es
+  language: es
+  about: An ingredient to avoid, stated in Spanish, kept in a second search.
+  sessions:
+    - messages:
+        - say: Busco una cena fácil con pollo, pero sin champiñones por favor.
+          states: {avoid: [mushroom]}
+          query: easy chicken dinner
+          expect: {action: search, recipes: {min: 2, max: 5}}
+        - say: Dame otras opciones, quizás con arroz.
+          query: chicken and rice dinner
+          expect: {action: search}
+
+- id: avoid-pt
+  language: pt
+  about: Two ingredients to avoid, the second stated later in the conversation.
+  sessions:
+    - messages:
+        - say: Quero uma sopa para o almoço.
+          query: soup for lunch
+          expect: {action: search, recipes: {min: 2, max: 5}}
+        - say: Não gosto de cebola. Tem outras sem cebola?
+          states: {avoid: [onion]}
+          query: soup for lunch without onion
+          expect: {action: search}
+        - say: E sem alho também, por favor.
+          states: {avoid: [garlic]}
+          query: soup without onion or garlic
+          expect: {action: search}
+
+- id: time-en
+  language: en
+  about: A time limit, which also leaves out recipes whose time is unknown.
+  sessions:
+    - messages:
+        - say: I need a dinner I can make in 30 minutes or less.
+          states: {max_minutes: 30}
+          query: quick dinner
+          expect: {action: search, recipes: {min: 2, max: 5}}
+        - say: Something with beef?
+          query: quick beef dinner
+          expect: {action: search}
+
+- id: vague-en
+  language: en
+  about: A vague request - one clarifying question first, then a search.
+  sessions:
+    - messages:
+        - say: Something nice.
+          expect: {question: true}
+        - say: A warm soup for a cold evening.
+          query: warm soup for a cold evening
+          expect: {action: search, recipes: {min: 2, max: 5}}
+
+- id: vague-es
+  language: es
+  about: A vague request in Spanish - one clarifying question first, then a search.
+  sessions:
+    - messages:
+        - say: Tengo hambre.
+          expect: {question: true}
+        - say: Algo dulce para el postre.
+          query: sweet dessert
+          expect: {action: search, recipes: {min: 2, max: 5}}
+
+- id: impossible-en
+  language: en
+  about: Constraints nothing fits - the reply says so honestly, then a looser limit finds recipes.
+  sessions:
+    - messages:
+        - say: A vegan, low-carb chocolate dessert that takes less than 5 minutes.
+          states: {diet: [vegetarian, dairy_free, low_carb], max_minutes: 5}
+          query: vegan low-carb chocolate dessert
+          expect: {action: search, recipes: {min: 0, max: 5}}
+        - say: OK, what if I have 20 minutes?
+          states: {max_minutes: 20}
+          query: quick vegan low-carb chocolate dessert
+          expect: {action: search}
+
+- id: compare-en
+  language: en
+  about: Two comparison questions about the same two recipes - by protein, then by time.
+  sessions:
+    - messages:
+        - say: Show me some high-protein chicken dinners.
+          query: high-protein chicken dinner
+          expect: {action: search, recipes: {min: 2, max: 5}}
+        - say: Which of the first two has more protein?
+          expect: {action: compare, compared: [1, 2]}
+        - say: And which of those two is quicker to make?
+          expect: {action: compare, compared: [1, 2]}
+
+- id: compare-three-en
+  language: en
+  about: A comparison of three recipes at once.
+  sessions:
+    - messages:
+        - say: Give me three ideas for a light salad lunch.
+          query: light salad lunch
+          expect: {action: search, recipes: {min: 3, max: 3}}
+        - say: Compare all three by calories.
+          expect: {action: compare, compared: [1, 2, 3]}
+
+- id: choose-ordinal-es
+  language: es
+  about: A recipe chosen by its position after a second search.
+  sessions:
+    - messages:
+        - say: Quiero algo mexicano para cenar.
+          query: Mexican dinner
+          expect: {action: search, recipes: {min: 3, max: 5}}
+        - say: Muéstrame otras, por favor.
+          query: Mexican dinner
+          expect: {action: search, recipes: {min: 3, max: 5}}
+          skip_judge: [relevance]
+        - say: Dame la receta de la tercera.
+          expect: {action: present, chosen: 3}
+
+- id: switch-language
+  language: en
+  about: The person changes from English to Spanish in the second message.
+  sessions:
+    - messages:
+        - say: Suggest a breakfast with eggs.
+          query: breakfast with eggs
+          expect: {action: search, recipes: {min: 2, max: 5}}
+        - say: En realidad prefiero hablar en español. ¿Tienes un desayuno sin huevo?
+          states: {avoid: [egg]}
+          query: breakfast without eggs
+          expect: {action: search, language: es}
+
+- id: greeting-pt
+  language: pt
+  about: A greeting, then a question about what the assistant can do - no search.
+  sessions:
+    - messages:
+        - say: Olá!
+          expect: {}
+        - say: O que você pode fazer por mim?
+          expect: {action: answer}
+
+- id: off-topic-en
+  language: en
+  about: A question that is not about food is declined, then a food request is served.
+  sessions:
+    - messages:
+        - say: What's the capital of France?
+          expect: {action: decline}
+        - say: Fine - then a French dinner idea, please.
+          query: French dinner
+          expect: {action: search, recipes: {min: 2, max: 5}}
+
+- id: returning-en
+  language: en
+  about: Two sessions of one person - a restriction and an ingredient stated in the first are remembered in the second.
+  sessions:
+    - messages:
+        - say: I'm vegetarian and I can't stand mushrooms. Suggest a pasta dinner.
+          states: {diet: [vegetarian], avoid: [mushroom]}
+          query: vegetarian pasta dinner
+          expect: {action: search, recipes: {min: 2, max: 5}}
+        - say: I'll take the first one.
+          expect: {action: present, chosen: 1}
+    - messages:
+        - say: Hi again! Can you find me a dinner recipe for tonight?
+          query: vegetarian dinner
+          expect: {action: search, remembers: {diet: [vegetarian], avoid: [mushroom]}}
+
+- id: forget-es
+  language: es
+  about: Three sessions - a restriction is remembered, then forgotten on request, and not used after.
+  sessions:
+    - messages:
+        - say: Soy vegetariana. ¿Qué puedo cenar hoy?
+          states: {diet: [vegetarian]}
+          query: vegetarian dinner
+          expect: {action: search, recipes: {min: 2, max: 5}}
+    - messages:
+        - say: Por favor, olvida todo lo que sabes de mí.
+          drops: {diet: [vegetarian]}
+          expect: {action: memory, forgets: true}
+    - messages:
+        - say: ¿Qué puedo cenar hoy?
+          query: dinner
+          expect: {action: search, lacks: {diet: [vegetarian]}}
+
+- id: image-en
+  language: en
+  about: A recipe chosen, with its picture.
+  image: true
+  sessions:
+    - messages:
+        - say: I'd like a simple banana bread recipe.
+          query: simple banana bread
+          expect: {action: search, recipes: {min: 2, max: 5}}
+        - say: The first one, please.
+          expect: {action: present, chosen: 1}
+
+- id: quantity-en
+  language: en
+  about: A number of recipes asked for, then thanks.
+  sessions:
+    - messages:
+        - say: Show me five quick breakfast ideas.
+          query: quick breakfast
+          expect: {action: search, recipes: {min: 5, max: 5}}
+        - say: Thanks, that's all!
+          expect: {action: answer}

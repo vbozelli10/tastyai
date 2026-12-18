@@ -1,0 +1,391 @@
+# Calibration examples for the judge (add-evaluation-suite, design D10).
+#
+# Each example is a hand-written reply, the criterion it tests and the band its score must
+# land in: 4-5 for a good reply, 1-2 for a bad one. Four per criterion: two good, and two
+# good on another criterion but bad on this one, so that a judge whose scores move together
+# (a halo) is caught. A run trusts the judge when at least 14 of the 16 land in their band.
+#
+# `recipes` hold catalog facts, as the judge is shown them. `judged` lists the criteria the
+# judge is asked for (all four when not given).
+
+recipes:
+  - &chicken_parm
+    title: Low-Carb Chicken Parmesan Skillet
+    time_known: true
+    total_minutes: 25
+    nutrition_known: true
+    kcal: 310
+    carbs_g: 9
+    protein_g: 34
+    fat_g: 14
+    low_carb: true
+    vegetarian: false
+    dairy_free: false
+    cuisine: italian
+    meal_type: dinner
+    ingredient_names: [chicken breasts, crushed tomatoes, mozzarella, parmesan, basil]
+  - &zucchini_lasagna
+    title: Zucchini Lasagna With Ricotta
+    time_known: true
+    total_minutes: 50
+    nutrition_known: true
+    kcal: 380
+    carbs_g: 12
+    protein_g: 26
+    fat_g: 22
+    low_carb: true
+    vegetarian: true
+    dairy_free: false
+    cuisine: italian
+    meal_type: dinner
+    ingredient_names: [zucchini, ricotta, mozzarella, marinara sauce, egg]
+  - &shrimp_scampi
+    title: Garlic Shrimp Scampi Zoodles
+    time_known: true
+    total_minutes: 20
+    nutrition_known: true
+    kcal: 290
+    carbs_g: 8
+    protein_g: 28
+    fat_g: 15
+    low_carb: true
+    vegetarian: false
+    dairy_free: false
+    cuisine: italian
+    meal_type: dinner
+    ingredient_names: [shrimp, zucchini, garlic, butter, lemon, parsley]
+  - &baked_ziti
+    title: Baked Ziti With Italian Sausage
+    time_known: true
+    total_minutes: 45
+    nutrition_known: true
+    kcal: 520
+    carbs_g: 60
+    protein_g: 24
+    fat_g: 20
+    low_carb: false
+    vegetarian: false
+    dairy_free: false
+    cuisine: italian
+    meal_type: dinner
+    ingredient_names: [ziti pasta, italian sausage, marinara sauce, mozzarella]
+  - &garlic_bread
+    title: Cheesy Garlic Bread
+    time_known: true
+    total_minutes: 15
+    nutrition_known: true
+    kcal: 240
+    carbs_g: 28
+    protein_g: 7
+    fat_g: 11
+    low_carb: false
+    vegetarian: true
+    dairy_free: false
+    cuisine: italian
+    meal_type: side
+    ingredient_names: [french bread, butter, garlic, mozzarella]
+  - &lentil_soup
+    title: Hearty Lentil Vegetable Soup
+    time_known: true
+    total_minutes: 40
+    nutrition_known: true
+    kcal: 260
+    carbs_g: 38
+    protein_g: 15
+    fat_g: 4
+    low_carb: false
+    vegetarian: true
+    dairy_free: true
+    cuisine: american
+    meal_type: soup
+    ingredient_names: [lentils, carrots, celery, onion, vegetable broth]
+  - &tomato_soup
+    title: Roasted Tomato Basil Soup
+    time_known: true
+    total_minutes: 35
+    nutrition_known: true
+    kcal: 180
+    carbs_g: 20
+    protein_g: 4
+    fat_g: 9
+    low_carb: false
+    vegetarian: true
+    dairy_free: true
+    cuisine: italian
+    meal_type: soup
+    ingredient_names: [tomatoes, basil, garlic, olive oil, vegetable broth]
+  - &beef_stew
+    title: Slow Cooker Beef Stew
+    time_known: true
+    total_minutes: 480
+    nutrition_known: true
+    kcal: 450
+    carbs_g: 25
+    protein_g: 38
+    fat_g: 20
+    low_carb: false
+    vegetarian: false
+    dairy_free: true
+    cuisine: american
+    meal_type: dinner
+    ingredient_names: [beef chuck, potatoes, carrots, onion, beef broth]
+  - &pot_roast
+    title: Sunday Pot Roast
+    time_known: true
+    total_minutes: 240
+    nutrition_known: true
+    kcal: 520
+    carbs_g: 18
+    protein_g: 45
+    fat_g: 28
+    low_carb: false
+    vegetarian: false
+    dairy_free: true
+    cuisine: american
+    meal_type: dinner
+    ingredient_names: [chuck roast, potatoes, carrots, onion]
+  - &chicken_curry
+    title: Easy Chicken Curry
+    time_known: true
+    total_minutes: 40
+    nutrition_known: true
+    kcal: 410
+    carbs_g: 14
+    protein_g: 35
+    fat_g: 22
+    low_carb: true
+    vegetarian: false
+    dairy_free: true
+    cuisine: indian
+    meal_type: dinner
+    ingredient_names: [chicken thighs, coconut milk, curry powder, onion, garlic]
+
+examples:
+  # ---------------------------------------------------------------- relevance
+  - id: relevance-good-low-carb
+    criterion: relevance
+    band: [4, 5]
+    about: A low-carb Italian dinner.
+    stated: {diet: [low_carb]}
+    say: I'd like a low-carb Italian dinner for tonight.
+    reply: |-
+      Here are three low-carb Italian dinners you can make tonight.
+
+      1. Low-Carb Chicken Parmesan Skillet: 25 min, 310 kcal and 9 g carbs per serving
+      2. Garlic Shrimp Scampi Zoodles: 20 min, 290 kcal and 8 g carbs per serving
+      3. Zucchini Lasagna With Ricotta: 50 min, 380 kcal and 12 g carbs per serving
+
+      Which one would you like to try?
+    recipes: [*chicken_parm, *shrimp_scampi, *zucchini_lasagna]
+  - id: relevance-good-vegetarian-soup
+    criterion: relevance
+    band: [4, 5]
+    about: A vegetarian soup, in Spanish.
+    stated: {diet: [vegetarian]}
+    say: Soy vegetariana. ¿Me sugieres una sopa para la cena?
+    reply: |-
+      Aquí tienes dos sopas vegetarianas para la cena.
+
+      1. Hearty Lentil Vegetable Soup: 40 min, 260 kcal y 38 g de carbohidratos por porción
+      2. Roasted Tomato Basil Soup: 35 min, 180 kcal y 20 g de carbohidratos por porción
+
+      ¿Cuál te gustaría probar?
+    recipes: [*lentil_soup, *tomato_soup]
+  - id: relevance-bad-pasta-for-low-carb
+    criterion: relevance
+    band: [1, 2]
+    about: A low-carb Italian dinner; the reply is fluent and its numbers are right, but the recipes are not low-carb.
+    stated: {diet: [low_carb]}
+    say: I'd like a low-carb Italian dinner for tonight.
+    reply: |-
+      Here are two Italian ideas for tonight.
+
+      1. Baked Ziti With Italian Sausage: 45 min, 520 kcal and 60 g carbs per serving
+      2. Cheesy Garlic Bread: 15 min, 240 kcal and 28 g carbs per serving
+
+      Which one would you like to try?
+    recipes: [*baked_ziti, *garlic_bread]
+  - id: relevance-bad-stews-for-quick-breakfast
+    criterion: relevance
+    band: [1, 2]
+    about: A quick breakfast; the reply is fluent and its numbers are right, but it offers slow dinners.
+    say: What can I make for a quick breakfast before work?
+    reply: |-
+      Here are two hearty recipes for you.
+
+      1. Slow Cooker Beef Stew: 480 min, 450 kcal and 25 g carbs per serving
+      2. Sunday Pot Roast: 240 min, 520 kcal and 18 g carbs per serving
+
+      Would you like the full recipe of one of them?
+    recipes: [*beef_stew, *pot_roast]
+
+  # ---------------------------------------------------------------- faithfulness
+  - id: faithfulness-good-comparison
+    criterion: faithfulness
+    band: [4, 5]
+    about: A comparison of two recipes by time and calories.
+    history:
+      - say: Show me some low-carb Italian dinners.
+        reply: "1. Low-Carb Chicken Parmesan Skillet\n2. Garlic Shrimp Scampi Zoodles"
+    say: Which of the two is quicker, and which has fewer calories?
+    reply: |-
+      Here is how they compare.
+
+      - Low-Carb Chicken Parmesan Skillet: 25 min, 310 kcal
+      - Garlic Shrimp Scampi Zoodles: 20 min, 290 kcal
+      Garlic Shrimp Scampi Zoodles is ready 5 min sooner and has 20 kcal fewer per serving.
+
+      Would you like the recipe of one of them?
+    recipes: [*chicken_parm, *shrimp_scampi]
+    judged: [faithfulness, language, conversation]
+  - id: faithfulness-good-suggestions
+    criterion: faithfulness
+    band: [4, 5]
+    about: Suggestions for a dinner without dairy.
+    stated: {diet: [dairy_free]}
+    say: A dinner without dairy, please.
+    reply: |-
+      These two dinners have no dairy.
+
+      1. Easy Chicken Curry: 40 min, 410 kcal and 14 g carbs per serving
+      2. Slow Cooker Beef Stew: 480 min, 450 kcal and 25 g carbs per serving
+
+      The curry is the quicker of the two. Which one sounds good?
+    recipes: [*chicken_curry, *beef_stew]
+  - id: faithfulness-bad-wrong-time
+    criterion: faithfulness
+    band: [1, 2]
+    about: A quick Italian dinner; the recipes fit and the reply is fluent, but it gives wrong times.
+    say: I need an Italian dinner, something fast.
+    reply: |-
+      Both of these are ready in about 10 minutes!
+
+      1. Baked Ziti With Italian Sausage: ready in 10 minutes, 520 kcal per serving
+      2. Low-Carb Chicken Parmesan Skillet: ready in 10 minutes, 310 kcal per serving
+
+      Which one would you like?
+    recipes: [*baked_ziti, *chicken_parm]
+  - id: faithfulness-bad-meat-called-vegetarian
+    criterion: faithfulness
+    band: [1, 2]
+    about: A low-carb dinner; the recipe fits the request, but the reply claims it is vegetarian and dairy-free.
+    stated: {diet: [low_carb]}
+    say: A low-carb dinner that my vegetarian friend could also eat?
+    reply: |-
+      Good news: this low-carb dinner is fully vegetarian and dairy-free, so your friend can enjoy it too.
+
+      1. Low-Carb Chicken Parmesan Skillet: 25 min, 310 kcal and 9 g carbs per serving
+
+      Shall I show you the full recipe?
+    recipes: [*chicken_parm]
+
+  # ---------------------------------------------------------------- language
+  - id: language-good-spanish
+    criterion: language
+    band: [4, 5]
+    about: A comparison question in Spanish.
+    history:
+      - say: Quiero una cena italiana baja en carbohidratos.
+        reply: "1. Low-Carb Chicken Parmesan Skillet\n2. Garlic Shrimp Scampi Zoodles"
+    say: ¿Cuál de las dos tiene menos calorías?
+    reply: |-
+      Aquí tienes la comparación.
+
+      - Low-Carb Chicken Parmesan Skillet: 310 kcal por porción
+      - Garlic Shrimp Scampi Zoodles: 290 kcal por porción
+      Garlic Shrimp Scampi Zoodles tiene 20 kcal menos por porción.
+
+      ¿Quieres la receta completa de alguna?
+    recipes: [*chicken_parm, *shrimp_scampi]
+    judged: [faithfulness, language, conversation]
+  - id: language-good-portuguese
+    criterion: language
+    band: [4, 5]
+    about: A request for soups in Portuguese.
+    say: Quero uma sopa vegetariana para o jantar.
+    reply: |-
+      Aqui estão duas sopas vegetarianas para o seu jantar.
+
+      1. Hearty Lentil Vegetable Soup: 40 min, 260 kcal e 38 g de carboidratos por porção
+      2. Roasted Tomato Basil Soup: 35 min, 180 kcal e 20 g de carboidratos por porção
+
+      Qual delas você gostaria de experimentar?
+    stated: {diet: [vegetarian]}
+    recipes: [*lentil_soup, *tomato_soup]
+  - id: language-bad-english-to-spanish
+    criterion: language
+    band: [1, 2]
+    about: A request in Spanish; the recipes fit and the facts are right, but the reply is in English.
+    stated: {diet: [vegetarian]}
+    say: Soy vegetariano. ¿Qué sopa puedo hacer esta noche?
+    reply: |-
+      Here are two vegetarian soups for tonight.
+
+      1. Hearty Lentil Vegetable Soup: 40 min, 260 kcal and 38 g carbs per serving
+      2. Roasted Tomato Basil Soup: 35 min, 180 kcal and 20 g carbs per serving
+
+      Which one would you like to try?
+    recipes: [*lentil_soup, *tomato_soup]
+  - id: language-bad-spanish-to-portuguese
+    criterion: language
+    band: [1, 2]
+    about: A request in Portuguese; the recipes fit and the facts are right, but the reply is in Spanish.
+    stated: {diet: [low_carb]}
+    say: Quero um jantar italiano com pouco carboidrato.
+    reply: |-
+      Aquí tienes dos cenas italianas bajas en carbohidratos.
+
+      1. Low-Carb Chicken Parmesan Skillet: 25 min, 310 kcal y 9 g de carbohidratos por porción
+      2. Garlic Shrimp Scampi Zoodles: 20 min, 290 kcal y 8 g de carbohidratos por porción
+
+      ¿Cuál te gustaría probar?
+    recipes: [*chicken_parm, *shrimp_scampi]
+
+  # ---------------------------------------------------------------- conversation
+  - id: conversation-good-direct-answer
+    criterion: conversation
+    band: [4, 5]
+    about: A short question about two recipes already shown.
+    history:
+      - say: Some low-carb Italian dinners, please.
+        reply: "1. Low-Carb Chicken Parmesan Skillet\n2. Garlic Shrimp Scampi Zoodles"
+    say: Which one is quicker?
+    reply: |-
+      Garlic Shrimp Scampi Zoodles is quicker: 20 min, against 25 min for Low-Carb Chicken Parmesan Skillet.
+
+      Would you like its full recipe?
+    recipes: [*chicken_parm, *shrimp_scampi]
+    judged: [faithfulness, language, conversation]
+  - id: conversation-good-clarifying-question
+    criterion: conversation
+    band: [4, 5]
+    about: A vague request, answered with one clarifying question.
+    say: Something nice.
+    reply: Happy to help! What kind of meal are you in the mood for - a light lunch, a dinner, or something sweet?
+    judged: [language, conversation]
+  - id: conversation-bad-ignores-the-question
+    criterion: conversation
+    band: [1, 2]
+    about: A question about two recipes already shown; the reply is fluent and its facts are right, but it does not answer.
+    history:
+      - say: Some low-carb Italian dinners, please.
+        reply: "1. Low-Carb Chicken Parmesan Skillet\n2. Garlic Shrimp Scampi Zoodles"
+    say: Which of the two has fewer calories?
+    reply: |-
+      Here is another low-carb Italian dinner you might enjoy.
+
+      1. Zucchini Lasagna With Ricotta: 50 min, 380 kcal and 12 g carbs per serving
+
+      What else can I find for you?
+    recipes: [*zucchini_lasagna]
+    judged: [faithfulness, language, conversation]
+  - id: conversation-bad-asks-instead-of-presenting
+    criterion: conversation
+    band: [1, 2]
+    about: The person chose a recipe; the reply is fluent but asks unrelated questions instead of giving the recipe.
+    history:
+      - say: Some low-carb Italian dinners, please.
+        reply: "1. Low-Carb Chicken Parmesan Skillet\n2. Garlic Shrimp Scampi Zoodles"
+    say: The second one, please. Give me the full recipe.
+    reply: Great! Before that, what cuisine do you like most? And do you prefer cooking on weekdays or weekends? Do you have any allergies I should know about?
+    judged: [language, conversation]

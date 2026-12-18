@@ -110,6 +110,24 @@ class TraceReport:
     trace_id: str = ""
 
 
+@dataclass(frozen=True)
+class TraceScore:
+    """A score on the trace of a turn or on a session: a number, or a pass or fail (add-evaluation-suite D11)."""
+
+    name: str
+    value: float | bool
+    comment: str = ""
+    trace_id: str = ""  # on a turn: its trace, once it was sent
+    session_id: str = ""  # on a session
+
+    @property
+    def kind(self) -> str:
+        return "BOOLEAN" if isinstance(self.value, bool) else "NUMERIC"
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"name": self.name, "value": self.value, "comment": self.comment}
+
+
 # ---------------------------------------------------------------------- the record
 
 
@@ -148,6 +166,7 @@ class Record:
     answered: bool = False  # a model call that got an answer, or an image request that was billed
     requests: int = 0  # requests made to the image service
     children: list[Record] = field(default_factory=list)
+    scores: list[TraceScore] = field(default_factory=list)  # on a root: what an evaluation found (add-evaluation-suite)
     handle: Any = None  # what the sink keeps for this record
     trace_id: str = ""  # on the root, once the sink has opened it
     sink_failed: bool = False  # on the root: the sink raised during this turn, nothing more is sent
@@ -306,6 +325,8 @@ class Sink(Protocol):
 
     def send(self, timeout_s: float) -> bool: ...  # True when everything waiting was sent in time
 
+    def score(self, score: TraceScore) -> None: ...  # a score on a trace or a session (add-evaluation-suite D11)
+
 
 class Tracer:
     """Records turns, and sends them through a sink when tracing is on.
@@ -314,11 +335,46 @@ class Tracer:
     is off. `content=False` leaves the texts and the person's name out (D9).
     """
 
-    def __init__(self, sink: Sink | None = None, *, content: bool = True, reason: str = "not_set"):
+    def __init__(
+        self, sink: Sink | None = None, *, content: bool = True, reason: str = "not_set", tags: tuple[str, ...] = ()
+    ):
         self.sink = sink
         self.content = content
         self.reason = "" if sink is not None else reason  # why tracing is off
         self.checked = False
+        self.tags = tags  # added to the tags of every trace (an evaluation marks its own: add-evaluation-suite D11)
+        self.scores: list[TraceScore] = []  # the scores on sessions; those on a turn are kept on its record
+        self._score_failed = False
+
+    def with_tags(self, *tags: str) -> Tracer:
+        """A tracer that sends through the same sink, its traces carrying these tags too."""
+        other = Tracer(self.sink, content=self.content, reason=self.reason, tags=self.tags + tags)
+        other.checked = self.checked
+        return other
+
+    def score(
+        self, name: str, value: float | bool, *, record: Record | None = None, session_id: str = "", comment: str = ""
+    ) -> TraceScore:
+        """Record a score on the trace of a turn (`record`) or on a session. Kept here; sent when tracing is on.
+
+        A score that cannot be sent is logged once and never raises (add-evaluation-suite D11).
+        """
+        trace_id = record.root.trace_id if record is not None else ""
+        score = TraceScore(name, value, comment, trace_id=trace_id, session_id="" if record is not None else session_id)
+        if record is not None:
+            record.scores.append(score)
+        else:
+            self.scores.append(score)
+        sink = self.sink
+        if sink is None or not (score.trace_id or score.session_id) or (record is not None and record.root.sink_failed):
+            return score
+        try:
+            sink.score(score)
+        except Exception as e:
+            if not self._score_failed:
+                log.warning("scores not sent: %s: %s", type(e).__name__, e)
+            self._score_failed = True
+        return score
 
     @property
     def on(self) -> bool:
@@ -392,6 +448,8 @@ class Tracer:
         root = Record(kind="turn", name=name, tracer=self)
         if input is not _MISSING:
             root.put(input=input)
+        if self.tags:
+            labels = TraceLabels(session_id=labels.session_id, user=labels.user, tags=labels.tags + self.tags)
         if not self.content:
             labels = TraceLabels(session_id=labels.session_id, user=None, tags=labels.tags)
         if self.sink is not None:
@@ -454,10 +512,11 @@ def content_on() -> bool:
     return os.environ.get(S.TRACE_CONTENT_VAR, "").strip().lower() not in ("off", "false", "0", "no")
 
 
-def from_environment(*, switched_off: bool = False) -> Tracer:
+def from_environment(*, switched_off: bool = False, environment: str | None = None) -> Tracer:
     """The tracer the environment asks for: LangFuse when both keys are set, else one that records only.
 
-    The keys are not checked here: `Tracer.check()` does that, once.
+    The keys are not checked here: `Tracer.check()` does that, once. `environment` names the
+    LangFuse environment of every trace (an evaluation uses its own; add-evaluation-suite D11).
     """
     content = content_on()
     if switched_off:
@@ -471,7 +530,7 @@ def from_environment(*, switched_off: bool = False) -> Tracer:
         return Tracer(content=content, reason=f"missing_key:{missing}")
     base_url = os.environ.get(S.TRACE_BASE_URL_VAR, "").strip() or None
     try:
-        sink = LangfuseSink(public, secret, base_url)
+        sink = LangfuseSink(public, secret, base_url, **({"environment": environment} if environment else {}))
     except Exception as e:
         log.warning("tracing is off: the LangFuse client could not be created: %s", e)
         return Tracer(content=content, reason="error")
@@ -594,6 +653,16 @@ class LangfuseSink:
     def send(self, timeout_s: float) -> bool:
         self.client.flush()
         return True
+
+    def score(self, score: TraceScore) -> None:
+        self.client.create_score(
+            name=score.name,
+            value=float(score.value),
+            trace_id=score.trace_id or None,
+            session_id=score.session_id or None,
+            data_type=score.kind,
+            comment=score.comment or None,
+        )
 
     def trace_url(self, trace_id: str) -> str | None:
         try:

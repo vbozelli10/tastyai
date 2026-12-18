@@ -1,0 +1,743 @@
+{
+  "cases": {
+    "avoid-es": {
+      "asked": 8,
+      "cost": 0.005905,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          9,
+          2
+        ],
+        "faithfulness": [
+          8,
+          2
+        ],
+        "language": [
+          10,
+          2
+        ],
+        "relevance": [
+          10,
+          2
+        ]
+      },
+      "missing": 0
+    },
+    "avoid-pt": {
+      "asked": 12,
+      "cost": 0.021576,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true
+        },
+        "1.3": {
+          "expect.action": true,
+          "expect.language": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          11,
+          3
+        ],
+        "faithfulness": [
+          15,
+          3
+        ],
+        "language": [
+          13,
+          3
+        ],
+        "relevance": [
+          13,
+          3
+        ]
+      },
+      "missing": 0
+    },
+    "choose-ordinal-es": {
+      "asked": 10,
+      "cost": 0.005525,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.3": {
+          "expect.action": true,
+          "expect.chosen": true,
+          "expect.language": false
+        }
+      },
+      "judge": {
+        "conversation": [
+          13,
+          3
+        ],
+        "faithfulness": [
+          11,
+          3
+        ],
+        "language": [
+          11,
+          3
+        ],
+        "relevance": [
+          5,
+          1
+        ]
+      },
+      "missing": 0
+    },
+    "compare-en": {
+      "asked": 10,
+      "cost": 0.003771,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.compared": true,
+          "expect.language": true
+        },
+        "1.3": {
+          "expect.action": true,
+          "expect.compared": true,
+          "expect.language": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          14,
+          3
+        ],
+        "faithfulness": [
+          15,
+          3
+        ],
+        "language": [
+          15,
+          3
+        ],
+        "relevance": [
+          5,
+          1
+        ]
+      },
+      "missing": 0
+    },
+    "compare-three-en": {
+      "asked": 7,
+      "cost": 0.00279,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.compared": true,
+          "expect.language": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          8,
+          2
+        ],
+        "faithfulness": [
+          8,
+          2
+        ],
+        "language": [
+          10,
+          2
+        ],
+        "relevance": [
+          3,
+          1
+        ]
+      },
+      "missing": 0
+    },
+    "demo-en": {
+      "asked": 13,
+      "cost": 0.006589,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.quicker": true
+        },
+        "1.3": {
+          "expect.action": true,
+          "expect.compared": true,
+          "expect.language": true
+        },
+        "1.4": {
+          "expect.action": true,
+          "expect.chosen": true,
+          "expect.language": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          18,
+          4
+        ],
+        "faithfulness": [
+          16,
+          4
+        ],
+        "language": [
+          20,
+          4
+        ],
+        "relevance": [
+          5,
+          1
+        ]
+      },
+      "missing": 0
+    },
+    "demo-es": {
+      "asked": 13,
+      "cost": 0.016181,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.quicker": true
+        },
+        "1.3": {
+          "expect.action": true,
+          "expect.compared": true,
+          "expect.language": true
+        },
+        "1.4": {
+          "expect.action": true,
+          "expect.chosen": true,
+          "expect.language": false
+        }
+      },
+      "judge": {
+        "conversation": [
+          19,
+          4
+        ],
+        "faithfulness": [
+          19,
+          4
+        ],
+        "language": [
+          16,
+          4
+        ],
+        "relevance": [
+          5,
+          1
+        ]
+      },
+      "missing": 0
+    },
+    "demo-pt": {
+      "asked": 13,
+      "cost": 0.008371,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.quicker": true
+        },
+        "1.3": {
+          "expect.action": true,
+          "expect.compared": true,
+          "expect.language": true
+        },
+        "1.4": {
+          "expect.action": true,
+          "expect.chosen": true,
+          "expect.language": false
+        }
+      },
+      "judge": {
+        "conversation": [
+          19,
+          4
+        ],
+        "faithfulness": [
+          20,
+          4
+        ],
+        "language": [
+          16,
+          4
+        ],
+        "relevance": [
+          4,
+          1
+        ]
+      },
+      "missing": 0
+    },
+    "forget-es": {
+      "asked": 10,
+      "cost": 0.004902,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "2.2": {
+          "expect.action": true,
+          "expect.forgets": true,
+          "expect.language": true
+        },
+        "3.3": {
+          "expect.action": true,
+          "expect.lacks": true,
+          "expect.language": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          11,
+          3
+        ],
+        "faithfulness": [
+          6,
+          2
+        ],
+        "language": [
+          15,
+          3
+        ],
+        "relevance": [
+          10,
+          2
+        ]
+      },
+      "missing": 0
+    },
+    "greeting-pt": {
+      "asked": 4,
+      "cost": 0.001271,
+      "expect": {
+        "1.1": {
+          "expect.language": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          10,
+          2
+        ],
+        "language": [
+          10,
+          2
+        ]
+      },
+      "missing": 0
+    },
+    "image-en": {
+      "asked": 7,
+      "cost": 0.010552,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.chosen": true,
+          "expect.language": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          10,
+          2
+        ],
+        "faithfulness": [
+          8,
+          2
+        ],
+        "language": [
+          10,
+          2
+        ],
+        "relevance": [
+          5,
+          1
+        ]
+      },
+      "missing": 0
+    },
+    "impossible-en": {
+      "asked": 4,
+      "cost": 0.007035,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          7,
+          2
+        ],
+        "language": [
+          10,
+          2
+        ]
+      },
+      "missing": 0
+    },
+    "off-topic-en": {
+      "asked": 6,
+      "cost": 0.002413,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          9,
+          2
+        ],
+        "faithfulness": [
+          5,
+          1
+        ],
+        "language": [
+          10,
+          2
+        ],
+        "relevance": [
+          5,
+          1
+        ]
+      },
+      "missing": 0
+    },
+    "quantity-en": {
+      "asked": 6,
+      "cost": 0.002457,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": false
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          7,
+          2
+        ],
+        "faithfulness": [
+          1,
+          1
+        ],
+        "language": [
+          10,
+          2
+        ],
+        "relevance": [
+          3,
+          1
+        ]
+      },
+      "missing": 0
+    },
+    "returning-en": {
+      "asked": 11,
+      "cost": 0.009422,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.chosen": true,
+          "expect.language": true
+        },
+        "2.3": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.remembers": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          14,
+          3
+        ],
+        "faithfulness": [
+          15,
+          3
+        ],
+        "language": [
+          15,
+          3
+        ],
+        "relevance": [
+          10,
+          2
+        ]
+      },
+      "missing": 0
+    },
+    "switch-language": {
+      "asked": 8,
+      "cost": 0.006665,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          10,
+          2
+        ],
+        "faithfulness": [
+          8,
+          2
+        ],
+        "language": [
+          10,
+          2
+        ],
+        "relevance": [
+          10,
+          2
+        ]
+      },
+      "missing": 0
+    },
+    "time-en": {
+      "asked": 8,
+      "cost": 0.003705,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          9,
+          2
+        ],
+        "faithfulness": [
+          6,
+          2
+        ],
+        "language": [
+          10,
+          2
+        ],
+        "relevance": [
+          10,
+          2
+        ]
+      },
+      "missing": 0
+    },
+    "vague-en": {
+      "asked": 6,
+      "cost": 0.002462,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          10,
+          2
+        ],
+        "faithfulness": [
+          5,
+          1
+        ],
+        "language": [
+          10,
+          2
+        ],
+        "relevance": [
+          5,
+          1
+        ]
+      },
+      "missing": 0
+    },
+    "vague-es": {
+      "asked": 6,
+      "cost": 0.002589,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          9,
+          2
+        ],
+        "faithfulness": [
+          5,
+          1
+        ],
+        "language": [
+          10,
+          2
+        ],
+        "relevance": [
+          5,
+          1
+        ]
+      },
+      "missing": 0
+    },
+    "vegetarian-en": {
+      "asked": 12,
+      "cost": 0.005786,
+      "expect": {
+        "1.1": {
+          "expect.action": true,
+          "expect.language": true,
+          "expect.recipes": true
+        },
+        "1.2": {
+          "expect.action": true,
+          "expect.language": true
+        },
+        "1.3": {
+          "expect.action": true,
+          "expect.language": true
+        }
+      },
+      "judge": {
+        "conversation": [
+          15,
+          3
+        ],
+        "faithfulness": [
+          15,
+          3
+        ],
+        "language": [
+          15,
+          3
+        ],
+        "relevance": [
+          15,
+          3
+        ]
+      },
+      "missing": 0
+    }
+  },
+  "git_sha": "360b061",
+  "judge_trusted": true,
+  "models": {
+    "assistant": "anthropic/claude-haiku-5.5",
+    "image": "black-forest-labs/flux-3-image-klein",
+    "judge": "openai/gpt-6-luna",
+    "search": "anthropic/claude-haiku-5.5",
+    "translation": "anthropic/claude-haiku-5.5"
+  },
+  "run_id": "20261218T015720Z-360b061"
+}

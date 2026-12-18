@@ -19,7 +19,7 @@ then archived.
 | Recipe image: a picture of each recipe the person chooses | Done |
 | Memory across sessions: diet, ingredients to avoid, language and recipes chosen | Done |
 | Tracing: each turn a trace in LangFuse, and what each turn used | Done |
-| Evaluation suite | Not started |
+| Evaluation suite: checks in code, a judge model, scores on the traces, a baseline, CI | Done |
 | Chat interface | Not started |
 
 This README documents the nine changes built so far: `add-recipe-data-pipeline`
@@ -1049,6 +1049,13 @@ A model can ignore an instruction, so every rule that must always hold is code.
 | Tracing never makes the person wait | The keys are checked while the recipe tools start, for at most 5 seconds. Traces are sent in the background; at the end the command waits at most 10 seconds |
 | A test never sends traces by accident | The command traces only when it makes its own models; a caller that gives models must also give a tracer |
 | A step added to a graph is traced | A test compares the nodes of the graph with the steps that are recorded |
+| A fact is never left to the judge | The diet, the ingredients to avoid, the time limit, the catalog's numbers and the full recipe are checked in code; the judge scores only quality |
+| An untrusted judge decides nothing | The judge scores 16 hand-written examples first; with fewer than 14 in their band its scores are reported and left out of the verdict |
+| A judgement that failed is missing, not low | A judge answer that does not match its record twice, or a judge that cannot be reached, is recorded as missing |
+| An evaluation never mixes with a person's traces | Its traces are in the LangFuse environment `evaluation`, tagged `eval` and with the run and case ids |
+| An evaluation costs at most its cap | What was spent is compared with the cap before each case; at the cap no further case starts |
+| No key in a report | The report holds model names, never the environment; a test runs with every key set and looks for them |
+| A baseline is a complete, good run | `--write-baseline` is refused after a run of some cases, a capped run, a case that could not finish or a failed rule |
 
 When something fails, the conversation continues: a failed model call is retried once
 and then answered with a short apology, output that does not match its record is sent
@@ -1120,9 +1127,212 @@ What is still wrong in the list above is described under
 - **The carbohydrates are too low.** The pasta is listed without a quantity
   ("spaghetti noodles"), so it adds almost nothing to the estimate.
 
-### Not built yet
+## Evaluation
 
-The runs of the assistant are not evaluated yet. That is a later change.
+The evaluation holds a fixed set of conversations with the real assistant, checks every
+reply in code, has a second model judge it, records every result as a score on the
+LangFuse traces, and compares the run with a saved baseline. It is the regression suite
+to run before a change to a prompt or a model goes out.
+
+```bash
+.venv/bin/tastyai-eval run                                # every case, with the judge
+.venv/bin/tastyai-eval run --cases demo-es,avoid-pt --no-judge
+.venv/bin/tastyai-eval calibrate                          # the judge alone, on hand-written examples
+.venv/bin/tastyai-eval run --write-baseline               # after a good run of every case
+```
+
+`run` prints one line per case as it ends, then a summary and the path of the report:
+
+```text
+✓ vegetarian-en  3 turns  rules 12/12  expect 7/7  judge 5.0  $0.006  14.4s
+```
+
+It needs `OPENROUTER_API_KEY`. The LangFuse keys are optional: without them the run is
+not traced, and everything else is the same.
+
+### The cases
+
+`evals/cases.yaml` holds 20 conversations, 52 turns, in English, Spanish and
+Portuguese: the assignment's demo in the three languages, diet restrictions, ingredients
+to avoid, a time limit, vague requests, a request nothing fits, comparisons of two and of
+three recipes, choosing "the third one", a change of language, a greeting, an off-topic
+question, memory across two and three sessions, an image and "show me five". Each
+message says what the person states there (a diet, an ingredient to avoid, a time limit)
+and what is expected of the turn. A case is added by adding it to the file and to the
+baseline.
+
+### The evaluation catalog
+
+`evals/catalog.parquet` holds 600 recipes of the real catalog: the 548 that the cases'
+searches find on the full index, and 52 distractors chosen with a fixed seed, balanced by
+cuisine and meal type. It is committed (224 KB), so every run, on this machine and in CI,
+searches the same recipes, and search results change only when the assistant does. Its
+search index is built at the start of the first run, in about a minute, into
+`data/evals/index/`. `tastyai-eval build-catalog` writes it again from the full index,
+when the pipeline or the searches of the cases change.
+
+### Checked in code
+
+Two kinds of checks run on every turn. A **rule** is a promise the specs make to the
+person: one failure makes the run a regression. An **expected behaviour** is what the
+model should do: it is compared with the baseline as a pass rate, with a tolerance.
+
+| Rule | Fails when |
+|---|---|
+| `rule.from_catalog` | a recipe shown, compared or presented is not in the evaluation catalog |
+| `rule.diet` | a recipe shown lacks a diet the person stated (vegetarian, low-carb, dairy-free) |
+| `rule.avoid` | a recipe shown has an ingredient the person said to avoid (whole word, singular or plural) |
+| `rule.max_minutes` | a recipe shown takes longer than the person's limit, or its time is unknown |
+| `rule.full_recipe` | a presented recipe misses an ingredient line or a direction of the catalog |
+| `rule.numbers` | a number with a unit of time, calories or grams is not a value of a recipe of the turn |
+| `rule.limits` | the turn made more model calls than its limits allow |
+
+The rules read what the person stated, not the brief the model wrote: a model that drops
+"vegetarian" from its brief shows meat to a vegetarian, and that is what they catch.
+
+| Expected behaviour | Passes when |
+|---|---|
+| `expect.action` | the turn did what was expected: search, ask, compare, present, answer, memory, decline |
+| `expect.recipes` | the number of recipes shown is within the expected range |
+| `expect.quicker` | every recipe shown is quicker than the quickest of the previous search |
+| `expect.compared`, `expect.chosen` | the recipes compared or presented are those at the positions the person named |
+| `expect.remembers`, `expect.lacks`, `expect.forgets` | a later session's search holds, or no longer holds, what was remembered or forgotten |
+| `expect.language` | the reply is in the expected language, by a count of common words; it abstains when unsure |
+
+### Judged by a second model
+
+The judge, `openai/gpt-6-luna` by default (`TASTYAI_JUDGE_MODEL` to change it), is of
+another family than the assistant, so that it does not favour replies written like its
+own; the run warns when both are of one family. It scores each turn from 1 to 5 on up to
+four criteria, giving its reason before its score:
+
+| Criterion | What it judges | Judged on |
+|---|---|---|
+| relevance | the recipes fit what the person asked | turns that show recipes |
+| faithfulness | every fact in the reply matches the catalog data | turns that show, compare or present recipes |
+| language | the reply is in the person's language and reads naturally | every turn |
+| conversation | the reply answers what was asked, with no detour | every turn |
+
+The rubrics, in `src/tastyai/evals/rubrics.py`, say what 1, 3 and 5 mean. The judge is
+shown what the case is about, what the person stated, the conversation so far, the reply
+and the catalog data of the recipes of the turn. It is never shown the assistant's
+prompts or what the checks found. A judgement that cannot be had (an answer that does not
+match its record twice, or a service that does not answer) is recorded as missing, never
+as a low score.
+
+**Calibration.** Before judging the cases, a run has the judge score 16 hand-written
+examples in `evals/calibration.yaml`, a good and a bad reply for each criterion, each
+with the band its score must fall in. A bad example is fluent and right on every other
+criterion, so only the criterion it tests can score it low. The judge is trusted when 14
+of the 16 land in their band. An untrusted judge's scores are reported, and do not
+decide a regression.
+
+### In LangFuse
+
+The traces of a run are in the environment `evaluation`, apart from a person's, with the
+tags `eval`, `run:<run id>` and `case:<case id>`. Each session of a case is
+`eval-<run id>-<case id>-<n>`. Every result is a score:
+
+| Score | On | Value | Comment |
+|---|---|---|---|
+| `check.<name>` | the trace of the turn | passed or failed | why it failed |
+| `judge.<criterion>` | the trace of the turn | 1 to 5 | the judge's reason |
+| `case.passed` | each session of the case | passed or failed | the failed rules, or why the case could not finish |
+| `case.cost_usd` | each session of the case | the cost of the case | |
+
+The judge's calls are traces named `judge` in the case's session, and the calibration is
+its own session, so the cost of judging is on the traces too.
+
+### The report, the baseline and a regression
+
+Each run writes `data/evals/runs/<run id>/`: `report.md` (the verdict, what is worse,
+the failed rules with their case, turn, message and reason, the flips, the scores beside
+the baseline's, the cost split into the assistant, the judge, the images and the
+calibration, then each case turn by turn), `report.json` (the same for programs) and the
+memory file of each case. No key is written.
+
+`evals/baseline.json` holds an earlier run of every case. A run is a regression when:
+
+1. a rule failed;
+2. the pass rate of the expected behaviour is more than 10 points lower;
+3. with a trusted judge and at most a tenth of its judgements missing, the mean of a
+   criterion is more than 0.3 lower;
+4. the cost is more than 25% higher.
+
+Only the cases of the run are compared, so a run of three cases is compared with those
+three. The models answer a little differently each run, hence the tolerances; a rule has
+none. Flips (an expected behaviour that passed in the baseline and fails now, or the
+reverse) are listed even when they do not make a regression. `--write-baseline` replaces
+the baseline only after a run of every case with no failed rule, and is committed with
+the change that moved it.
+
+A run stops before its next case once it has spent `--max-cost` ($0.75 by default). The
+cases that did not run are listed, and only the rules of an incomplete run count.
+
+| Exit status | When |
+|---|---|
+| 0 | not a regression |
+| 1 | a regression |
+| 2 | cannot start: no model key, an invalid cases file, an unknown case, no evaluation catalog |
+| 3 | the recipe tools cannot start |
+| 5 | the cost cap stopped the run |
+
+### Measured
+
+Two full runs of the 20 cases on 2026-12-18, with `anthropic/claude-haiku-5.5` as the
+assistant and `openai/gpt-6-luna` as the judge:
+
+| | Baseline run | Second run |
+|---|---|---|
+| Cost | $0.132: assistant $0.101, judge $0.013, images $0.016, calibration $0.002 | $0.121 |
+| Time | 311 s | 263 s |
+| Rules | 167/167 | 167/167 |
+| Expected behaviour | 137/141 (97.2%) | 136/140 (97.1%) |
+| Relevance, faithfulness, language, conversation | 4.74, 4.33, 4.73, 4.46 | 4.78, 4.44, 4.88, 4.40 |
+
+The judge placed 16 of its 16 calibration examples in their band. The second run is not
+a regression against the first, with 6 flips. A run with the diet removed from the
+search brief, patched in memory, is a regression: `rule.diet` names the five turns that
+showed meat to a vegetarian.
+
+What the runs found:
+
+- **Translations sent in English.** In five turns over three runs (Spanish and
+  Portuguese, mostly full recipes), the translation was refused by its number check and
+  the reply went out in English. The language check caught each one.
+- **"Show me five"** showed three recipes, although the catalog holds 38 quick
+  breakfasts.
+- **"Something with beef?"** after a list that held one beef recipe gave that recipe's
+  details instead of a new search, in one run of three.
+
+### Continuous integration
+
+Two GitHub Actions workflows:
+
+- `.github/workflows/tests.yml` runs the free tests on every push and pull request. It
+  uses no secret, installs the CPU build of PyTorch, and caches pip and the embedding
+  model.
+- `.github/workflows/evaluation.yml` runs the evaluation only when started by hand
+  (Actions > Evaluation > Run workflow), optionally for some cases, without the judge or
+  with another cost cap. It shows `report.md` on the run's page, keeps the run folder as
+  an artifact for 30 days, fails on a regression, and never runs twice at once.
+
+The evaluation workflow reads these repository secrets (Settings > Secrets and
+variables > Actions):
+
+| Secret | |
+|---|---|
+| `OPENROUTER_API_KEY` | required: the run stops at its first step, naming it, when it is missing |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | optional: without them the run is not traced |
+| `LANGFUSE_BASE_URL` | optional: `https://us.cloud.langfuse.com` for the US region |
+
+The evaluation is started by hand because each run costs money and most pushes do not
+touch a prompt or a model. To run it on the pull requests that change the assistant,
+add this line under `on:` in `evaluation.yml`:
+
+```yaml
+  pull_request: {paths: ["src/tastyai/agents/**", "src/tastyai/data/settings.py"]}
+```
 
 ## Tests
 
@@ -1130,10 +1340,10 @@ The runs of the assistant are not evaluated yet. That is a later change.
 .venv/bin/pytest
 ```
 
-There are 814 tests, one or more per scenario in the specs. A plain `pytest` runs 791
+There are 979 tests, one or more per scenario in the specs. A plain `pytest` runs 955
 of them and spends nothing.
 
-- **764 need no dataset and no API key.**
+- **928 need no dataset and no API key.** These are what CI runs on every push.
   - The pipeline tests run on a small fixture: 1,000 sampled rows plus 15 hand-written
     rows that cover every cleaning scenario. They include a full pipeline run on the
     fixture and a check that two runs give an identical catalog.
@@ -1171,6 +1381,13 @@ of them and spends nothing.
     recorded. The sending is tested with the real LangFuse package against a stand-in
     for the service on this machine: it accepts or refuses the keys, answers slowly,
     or goes away in the middle of a session. Nothing leaves the machine.
+  - The evaluation tests run the whole evaluation with stand-ins: the scripted model as
+    the assistant and as the judge, stand-in recipe tools that can stop in the middle of
+    a case, and the stand-in LangFuse service, which receives the scores. Each check gets
+    turns written to pass it, to break it and to not apply. The language guess is tested
+    on 30 replies in each language. The comparison with the baseline is a table of runs
+    that are, and are not, regressions. The two workflows are read as files: their
+    triggers, their secrets, their concurrency.
 - **27 are marked `full_data`:** they check the real catalog and index (required fields,
   demo coverage, the share of unknown time, the recipes that were wrongly quick, English
   and Spanish queries, filters, lookup by id, search time under 300 ms, a description of
@@ -1178,8 +1395,8 @@ of them and spends nothing.
   server on the real index (started over stdio, Spanish query,
   median tool search time under 500 ms). They are skipped when `data/` has not been
   built.
-- **23 are marked `live`:** they call the real models through OpenRouter and spend
-  credit (about six cents for all of them: $0.042 in model calls and $0.016 for two
+- **24 are marked `live`:** they call the real models through OpenRouter and spend
+  credit (about seven cents for all of them: $0.050 in model calls and $0.016 for two
   images), so they are skipped unless asked for.
   - One generates a real image of a demo recipe, and the demo conversation in English
     generates the image of the recipe chosen. Both write into a temporary folder.
@@ -1194,6 +1411,8 @@ of them and spends nothing.
   - Three send traces to the real LangFuse service and read them back: one turn with its
     session, tokens and cost; one turn with the content off; and the time tracing adds
     to a turn. They are also skipped when the two LangFuse keys are not set.
+  - One evaluates one case with the real judge and reads its scores back from LangFuse,
+    with their names, values and reasons (about one cent).
 
 To run the live tests, with `OPENROUTER_API_KEY` in `.env`:
 
@@ -1229,6 +1448,21 @@ src/tastyai/agents/
   tracing.py                   The record of each turn, its usage, and the LangFuse sink
   tools.py                     The connection to the recipes MCP server
   cli.py                       The tastyai-chat command
+src/tastyai/evals/
+  cases.py                     The records of a case, read from evals/cases.yaml
+  catalog.py                   The evaluation catalog and its index
+  checks.py                    The rules and expected behaviours, checked in code
+  language.py                  The language of a reply, by common words
+  rubrics.py judge.py          The judge's rubrics, its call and its calibration
+  runner.py                    Holds each case with the assistant, then checks and judges it
+  report.py                    The report, the comparison with the baseline, the baseline
+  cli.py                       The tastyai-eval command
+evals/
+  cases.yaml                   The 20 conversations of the evaluation
+  calibration.yaml             The judge's 16 hand-written examples
+  catalog.parquet catalog.json The evaluation catalog: 600 recipes, and how it was built
+  baseline.json                The scores of an earlier run, to compare with
+.github/workflows/             The free tests on every push; the evaluation, started by hand
 src/tastyai/recipes_mcp/
   server.py                    The MCP server and its three tools
   models.py                    The result records and the comparison rules

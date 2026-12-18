@@ -32,3 +32,6 @@ data/images/
 
 # What the assistant remembers about each person between sessions
 data/memory/
+
+# Evaluation runs (reports, replies, memory files) and the index of the evaluation catalog
+data/evals/

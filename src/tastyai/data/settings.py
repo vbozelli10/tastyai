@@ -146,6 +146,27 @@ TRACE_SEND_TIMEOUT_S = 10  # how long the end of a conversation waits for traces
 TRACE_MAX_TEXT_CHARS = 20_000  # a longer text is cut
 TRACE_CUT_MARK = " [cut]"
 TRACE_TAG = "tastyai"  # on every trace
+# Evaluation (add-evaluation-suite, design D3, D8, D10, D13, D14)
+JUDGE_MODEL_VAR = "TASTYAI_JUDGE_MODEL"  # optional: without it the default judge is used
+DEFAULT_JUDGE_MODEL = "openai/gpt-6-luna"  # another family than the assistant's, at the same price
+JUDGE_TEMPERATURE = 0.0
+JUDGE_MAX_OUTPUT_TOKENS = 900
+JUDGE_EARLIER_TURN_CHARS = 1500  # each earlier message and reply the judge is shown is cut to this
+JUDGE_CRITERIA = ("relevance", "faithfulness", "language", "conversation")
+EVAL_MAX_COST_USD = 0.75  # a run starts no case once it has spent this
+EVAL_CATALOG_MAX_ROWS = 600
+EVAL_IDS_PER_SEARCH = 25  # the best ids kept for each search message of a case
+EVAL_CATALOG_SEED = 42  # the distractors
+CALIBRATION_EXAMPLES = 16
+CALIBRATION_MIN_IN_BAND = 14  # of 16: fewer, and the judge is not trusted
+JUDGE_MAX_MISSING_SHARE = 0.1  # more judgements missing than this, and the judge decides nothing
+REGRESSION_EXPECT_POINTS = 10.0  # the pass rate of the expected behaviour may drop this many points
+REGRESSION_JUDGE_DROP = 0.3  # the mean of a criterion may drop this much
+REGRESSION_COST_RISE = 0.25  # the cost may rise this share
+LANGUAGE_MIN_WORDS = 8  # a shorter reply, once titles and ingredients are taken out, is not guessed
+EVAL_ENVIRONMENT = "evaluation"  # the environment of the traces of an evaluation, in LangFuse
+EVAL_TRACE_TAG = "eval"
+EVALS_DIR = PROJECT_ROOT / "evals"  # the cases, the calibration examples, the evaluation catalog and the baseline (in git)
 DEFAULT_RECIPES_WANTED = 3
 MIN_RECIPES_WANTED = 1
 MAX_RECIPES_WANTED = 5
@@ -200,6 +221,11 @@ class Paths:
     def images(self) -> Path:
         """One generated image per chosen recipe (add-recipe-image D7). Not in git."""
         return self.data_dir / "images"
+
+    @property
+    def evals(self) -> Path:
+        """The index of the evaluation catalog and the reports of each run (add-evaluation-suite D3, D12). Not in git."""
+        return self.data_dir / "evals"
 
     def stage_output(self, stage: str) -> Path:
         return self.interim / f"{stage}.parquet"

@@ -1,0 +1,30 @@
+{
+  "rows": 600,
+  "wanted": 548,
+  "distractors": 52,
+  "source_rows": 30000,
+  "source_sha256": "4e954e77de9723217ffce7664295b0d17b2ef4da24c1d21a46acb0f40d48dd7c",
+  "cases": [
+    "avoid-es",
+    "avoid-pt",
+    "choose-ordinal-es",
+    "compare-en",
+    "compare-three-en",
+    "demo-en",
+    "demo-es",
+    "demo-pt",
+    "forget-es",
+    "greeting-pt",
+    "image-en",
+    "impossible-en",
+    "off-topic-en",
+    "quantity-en",
+    "returning-en",
+    "switch-language",
+    "time-en",
+    "vague-en",
+    "vague-es",
+    "vegetarian-en"
+  ],
+  "built": "2026-12-18"
+}
