@@ -123,8 +123,11 @@ def _cost(usd: float) -> str:
     return f"${usd:.4f}" if usd >= 0.0001 else f"${usd:.6f}"
 
 
-def usage_line(usage: Usage, *, session: bool = False) -> str:
-    """What a turn, or the whole session, used, in one line (add-tracing D14)."""
+def usage_line(usage: Usage, *, session: bool = False, english_lines: int = 0) -> str:
+    """What a turn, or the whole session, used, in one line (add-tracing D14).
+
+    `english_lines`: lines of a translated reply sent in English (fix-evaluation-findings D1).
+    """
     parts = [_count(usage.turns, "turn")] if session else []
     parts += [
         f"{usage.seconds:.1f} s",
@@ -135,6 +138,8 @@ def usage_line(usage: Usage, *, session: bool = False) -> str:
     ]
     if usage.image_requests:
         parts.append(_count(usage.image_requests, "image request"))
+    if english_lines:
+        parts.append(_count(english_lines, "line") + " left in English")
     return ("[session: " if session else "[") + " | ".join(parts) + "]"
 
 
@@ -212,7 +217,7 @@ async def chat(
                 else:
                     write(NO_IMAGE_LINE)
             if metrics:
-                write(usage_line(turn.usage))
+                write(usage_line(turn.usage, english_lines=turn.english_lines))
         if metrics:
             write(usage_line(total, session=True))
 

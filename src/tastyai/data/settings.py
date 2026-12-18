@@ -7,6 +7,7 @@ Every number here comes from openspec/changes/archive/2026-12-15-add-recipe-data
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from fractions import Fraction
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -111,6 +112,9 @@ TRANSLATION_MODEL_VAR = "TASTYAI_TRANSLATION_MODEL"  # optional: without it the 
 TRANSLATION_MAX_OUTPUT_TOKENS = 3000  # a full recipe is longer than the orchestrator's 500
 TRANSLATION_MAX_SOURCE_CHARS = 6000  # a longer reply is sent in English (13 full recipes of 30,000)
 TRANSLATION_MAX_CALLS = 2  # per turn, every attempt counted
+# After the last try, a translation with at most this share of its lines failing is sent with those
+# lines in English; with more, the whole English reply is sent (fix-evaluation-findings D1).
+TRANSLATION_MAX_ENGLISH_SHARE = Fraction(1, 3)
 # A translated line equal to its English line, with this many words of its own, was left untranslated.
 UNTRANSLATED_MIN_WORDS = 3
 # The image of a chosen recipe (add-recipe-image, design D5, D6, D9, D13)

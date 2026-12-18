@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from tastyai.agents.records import LoosenedLimit, Preferences, RecommendedRecipe, SearchResult
+from tastyai.data import settings as S
 
 DEFAULT_OPENING = "Here are some options from the catalog:"
 DEFAULT_CLOSING = "Would you like the full recipe for one of them, or should I look for something different?"
@@ -174,11 +175,33 @@ def loosened_note(loosened: list[LoosenedLimit]) -> str:
     )
 
 
-def suggestions_reply(opening: str, result: SearchResult, closing: str) -> str:
+FOUND_ONLY = "I found {count} {recipes} that {fit}."
+AT_MOST = "I show at most {most} recipes at a time."
+
+
+def count_note(asked: int | None, found: int) -> str:
+    """What the reply says about the number of recipes, when the person asked for one (fix-evaluation-findings D6).
+
+    Nothing when no number was asked for: with the default, a shorter list says nothing, as before.
+    """
+    if asked is None or asked < S.MIN_RECIPES_WANTED:
+        return ""
+    notes = []
+    if found < min(asked, S.MAX_RECIPES_WANTED):
+        notes.append(FOUND_ONLY.format(count=found, recipes="recipe" if found == 1 else "recipes", fit="fits" if found == 1 else "fit"))
+    if asked > S.MAX_RECIPES_WANTED:
+        notes.append(AT_MOST.format(most=S.MAX_RECIPES_WANTED))
+    return " ".join(notes)
+
+
+def suggestions_reply(opening: str, result: SearchResult, closing: str, asked: int | None = None) -> str:
     parts = [opening.strip() or DEFAULT_OPENING]
     if result.loosened:
         parts.append(loosened_note(result.loosened))
     parts.append("\n".join(suggestion_line(i, recipe) for i, recipe in enumerate(result.recipes, start=1)))
+    note = count_note(asked, len(result.recipes))
+    if note:
+        parts.append(note)
     parts.append(closing.strip() or DEFAULT_CLOSING)
     return "\n\n".join(parts)
 

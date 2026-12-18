@@ -335,6 +335,50 @@ def test_asking_for_a_different_option_live(full_paths, usage, caplog):
     assert turn.language == "en" and turn.translation_calls == 0
 
 
+# ---------------------------------------------------------------- fix-evaluation-findings 8.1, 8.2
+
+
+def test_a_number_of_recipes_asked_for_live(usage):
+    """8.1: "show me five" gives a search whose brief wants 5 (the evaluation's case quantity-en)."""
+    turn, _, search = one_message("Show me five quick breakfast ideas.")
+    print(f"\n[understood] action={turn.action} wanted={[b.wanted for b in search.briefs]}")
+    assert turn.action == "search" and len(search.briefs) == 1 and search.briefs[0].wanted == 5
+
+
+class BeefListed(ListedSearch):
+    """The first list holds beef recipes: the follow-up asks for beef, which a recipe shown already has."""
+
+    async def __call__(self, brief):
+        self.briefs.append(brief)
+        if len(self.briefs) > 1:
+            return SearchResult(outcome="nothing_found")
+        found = await self.tools.call("search_recipes", {"query": "beef dinner", "limit": 3})
+        recipes = [RecommendedRecipe.model_validate({**r, "reason": "A dinner."}) for r in found.data["recipes"]]
+        return SearchResult(outcome="found", recipes=recipes, steps=1, tool_calls=1)
+
+
+@pytest.mark.full_data
+@pytest.mark.slow
+def test_something_with_an_ingredient_after_a_list_live(full_paths, usage, caplog):
+    """8.2: "Something with beef?" after a list that holds beef is a search (the evaluation's case time-en)."""
+
+    async def go():
+        async with open_recipe_tools(full_paths) as tools:
+            search = BeefListed(tools)
+            conversation = Conversation(make_models().orchestrator, search, tools)
+            await conversation.send("I need a dinner I can make in 30 minutes or less.")
+            before = await conversation.state()
+            turn = await conversation.send("Something with beef?")
+            return turn, before, search
+
+    turn, before, search = run(go())
+    print(f"\n[follow-up] action={turn.action} shown={[r['title'] for r in before['shown']]}")
+    assert any("beef" in r["title"].lower() for r in before["shown"])  # a recipe shown already has it
+    assert turn.action == "search" and turn.compared == () and len(search.briefs) == 2
+    assert "beef" in search.briefs[1].description.lower()
+    assert set(search.briefs[1].exclude_ids) == {r["id"] for r in before["shown"]}
+
+
 # ---------------------------------------------------------------- add-language-detection 8.x
 
 

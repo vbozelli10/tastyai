@@ -2,8 +2,9 @@
 
 - `conversation_language`: the rule that keeps or replaces the language of a session (design D2).
 - `problems`: what a translation changed that it must not change (design D7).
-- `translate`: one reply into the conversation language, or the English reply when the
-  translation cannot be trusted (design D6, D8).
+- `translate`: one reply into the conversation language (design D6, D8), with a few lines left in
+  English when only those fail (fix-evaluation-findings D1), or the English reply when the
+  translation cannot be trusted.
 
 Nothing here knows about recipes: it gets text, a language code and the words to keep.
 """
@@ -99,8 +100,8 @@ def problems(
         if Counter(numbers(before)) != Counter(numbers(after)):
             wanted = ", ".join(_NUMBER.findall(before)) or "none"
             found.append(Problem(position, f"the numbers must be exactly those of the text ({wanted})"))
-        for phrase in keep:
-            if phrase and after.count(phrase) < before.count(phrase):
+        for phrase in keep:  # once per line is enough: a title inside a description may be translated (D3)
+            if phrase and phrase in before and phrase not in after:
                 found.append(Problem(position, f'"{phrase}" must stay exactly as written'))
         # A title alone, or "- Title: 42 min", is the same in every language; a sentence is not.
         if after == before and before not in free and len(own_words(before, keep)) >= S.UNTRANSLATED_MIN_WORDS:
@@ -123,6 +124,36 @@ class Translation:
     text: str  # what to send: the translation, or the English reply
     translated: bool
     calls: int  # model calls made, failed ones included
+    english_lines: int = 0  # lines of a translated reply sent in English, because they failed the check
+
+
+def failing_lines(found: Sequence[Problem]) -> set[int] | None:
+    """The positions of the lines that fail, or None when the translation fails as a whole."""
+    if any(p.line is None for p in found):
+        return None
+    return {p.line for p in found if p.line is not None}
+
+
+def in_part(source: str, translated: str, failing: set[int]) -> str:
+    """The translation with each failing line replaced by its English line (fix-evaluation-findings D1).
+
+    The lines are counted as `lines` counts them, so empty lines keep their place.
+    """
+    english = lines(source)
+    out: list[str] = []
+    position = 0
+    for raw in translated.splitlines():
+        if not raw.strip():
+            out.append(raw)
+            continue
+        position += 1
+        out.append(english[position - 1] if position in failing else raw)
+    return "\n".join(out).strip()
+
+
+def allowed_english(source: str) -> int:
+    """How many lines of a translation may be sent in English (D1): a third of the lines, rounded down."""
+    return int(len(lines(source)) * S.TRANSLATION_MAX_ENGLISH_SHARE)
 
 
 def _text(response: AIMessage) -> str:
@@ -148,11 +179,12 @@ def _request(text: str, language: str, keep: Sequence[str]) -> str:
 async def translate(
     model: Any, text: str, language: str, keep: Sequence[str] = (), written: Sequence[str] = ()
 ) -> Translation:
-    """Translate a reply that code wrote. The English reply comes back when no translation passes the check.
+    """Translate a reply that code wrote. The English reply comes back when no translation can be trusted.
 
     At most `TRANSLATION_MAX_CALLS` model calls, every attempt counted: a translation that
     fails the check is asked for once more with the failing lines named, and a failed call
-    is tried once more.
+    is tried once more. When no attempt passes, the one that failed on the fewest lines is
+    sent with those lines in English, if they are at most a third of its lines (D1).
     """
     if len(text) > S.TRANSLATION_MAX_SOURCE_CHARS:
         log.warning("reply of %d characters is too long to translate: sent in English", len(text))
@@ -164,6 +196,7 @@ async def translate(
         HumanMessage(_request(text, language, keep)),
     ]
     extra: list[BaseMessage] = []
+    best: tuple[str, set[int]] | None = None  # the attempt that failed on the fewest lines, the later on a tie (D1)
     while True:
         try:
             response = await call_model(
@@ -181,10 +214,19 @@ async def translate(
         )
         if not found:
             return Translation(candidate, True, counter.used)
+        failing = failing_lines(found)
+        if failing is not None and (best is None or len(failing) <= len(best[1])):
+            best = (candidate, failing)
         log.warning("translation into %s was not accepted:\n%s", language, describe(found))
         extra = [
             AIMessage(candidate),
             HumanMessage(prompts.TRANSLATION_RETRY.format(problems=describe(found))),
         ]
+    if best is not None and len(best[1]) <= allowed_english(text):
+        candidate, failing = best
+        log.warning(
+            "translation into %s sent with %d of %d lines in English", language, len(failing), len(lines(text))
+        )
+        return Translation(in_part(text, candidate, failing), True, counter.used, english_lines=len(failing))
     log.warning("no translation into %s passed the check: the reply is sent in English", language)
     return Translation(text, False, counter.used)

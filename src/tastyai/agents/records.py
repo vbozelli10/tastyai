@@ -175,6 +175,13 @@ class Understanding(BaseModel):
     other_aspect: str = Field(
         default="", description='For the aspect other: the thing asked about, in one or two words ("taste").'
     )
+    recipes_wanted: int | None = Field(
+        default=None,
+        description=(
+            'For the action search: the number of recipes the person asks to see in this message ("show me five" '
+            "is 5). Empty when the message names no number of recipes."
+        ),
+    )
     language: str = Field(
         default="",
         description=(
@@ -183,6 +190,20 @@ class Understanding(BaseModel):
             "or only the name of a dish or the title of a recipe."
         ),
     )
+
+    @field_validator("recipes_wanted", mode="before")
+    @classmethod
+    def _a_count(cls, value: Any) -> int | None:
+        """A whole number, or none: a model that writes "five" or null asked for no number code can use."""
+        if isinstance(value, bool):
+            return None
+        if isinstance(value, int):
+            return value
+        if isinstance(value, float) and value.is_integer():
+            return int(value)
+        if isinstance(value, str) and value.strip().isdigit():
+            return int(value.strip())
+        return None
 
     @field_validator("language", "memory_request", mode="before")
     @classmethod
@@ -230,6 +251,8 @@ class ConversationState(TypedDict, total=False):
     english_reply: str  # the reply as code wrote it, before any translation
     translated: bool  # the reply sent is a translation
     translation_calls: int
+    english_lines: int  # lines of a translated reply sent in English (fix-evaluation-findings D1)
+    recipes_asked: int | None  # reset each turn: the number of recipes the message asked for (fix D5)
     # The image of a chosen recipe (add-recipe-image, design D2, D10)
     presented: dict[str, Any] | None  # the record `present` wrote out this turn, for the image step
     image: dict[str, Any] | None  # the image result of this turn; None when no image was asked for
@@ -254,10 +277,23 @@ def new_state() -> dict[str, Any]:
     }
 
 
+def recipes_wanted(asked: int | None) -> int:
+    """How many recipes a search wants: the number asked for, kept between 1 and 5, or 3 (fix-evaluation-findings D5)."""
+    if asked is None or asked < S.MIN_RECIPES_WANTED:
+        return S.DEFAULT_RECIPES_WANTED
+    return min(asked, S.MAX_RECIPES_WANTED)
+
+
 def build_brief(
-    preferences: Preferences, shown: list[dict[str, Any]], fallback_description: str = ""
+    preferences: Preferences,
+    shown: list[dict[str, Any]],
+    fallback_description: str = "",
+    asked: int | None = None,
 ) -> SearchBrief:
-    """The brief for a search: every stated preference plus the recipes already shown (design D6)."""
+    """The brief for a search: every stated preference plus the recipes already shown (design D6).
+
+    `asked` is the number of recipes the message asked for, if any: it lasts for this search only.
+    """
     description = preferences.description.strip() or fallback_description.strip() or "a meal"
     return SearchBrief(
         description=description,
@@ -269,4 +305,5 @@ def build_brief(
         dairy_free=preferences.dairy_free,
         avoid_ingredients=list(preferences.avoid_ingredients),
         exclude_ids=[r["id"] for r in shown],
+        wanted=recipes_wanted(asked),
     )

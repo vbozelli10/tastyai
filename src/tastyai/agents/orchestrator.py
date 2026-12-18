@@ -95,6 +95,7 @@ class Welcome:
     language: str = S.DEFAULT_LANGUAGE  # the language the session starts in
     translated: bool = False
     translation_calls: int = 0
+    english_lines: int = 0  # lines of the translated welcome sent in English (fix-evaluation-findings D1)
     english_text: str = ""  # what code wrote, before translation
     usage: Usage = field(default_factory=lambda: tracing.NO_USAGE)  # what the start used (add-tracing D7)
     trace: TraceReport = field(default_factory=TraceReport)  # the trace of the start, when one was recorded
@@ -115,6 +116,7 @@ class Turn:
     language: str = S.DEFAULT_LANGUAGE  # the conversation language after this message
     translated: bool = False  # the reply is a translation of what code wrote
     translation_calls: int = 0  # counted apart from model_calls
+    english_lines: int = 0  # lines of a translated reply sent in English, because they failed the check
     english_reply: str = ""  # what code wrote, before translation; empty when the model wrote the reply
     image: ImageResult | None = None  # the image of the recipe chosen this turn; None when none was asked for
     memory: MemoryReport = field(default_factory=MemoryReport)  # what happened to the person's memory
@@ -227,7 +229,11 @@ def step_record(name: str, update: dict[str, Any], state: ConversationState) -> 
         values.update(aspect=state.get("aspect") or "")
         output = {"ids": list(update.get("compared") or [])}
     elif name == "localize":
-        values.update(translated=bool(update.get("translated")), translation_calls=update.get("translation_calls") or 0)
+        values.update(
+            translated=bool(update.get("translated")),
+            translation_calls=update.get("translation_calls") or 0,
+            english_lines=update.get("english_lines") or 0,
+        )
     elif name == "illustrate":
         image = update.get("image") or {}
         values.update(image_status=image.get("status", "none"))
@@ -379,6 +385,8 @@ class Conversation:
             "model_calls": counter.used,
             "language": language.conversation_language(state.get("language"), understanding.language),
         }
+        if understanding.action == "search":
+            update["recipes_asked"] = understanding.recipes_wanted  # for this search only (fix D5)
         if understanding.action == "compare":
             # A comparison must not change the next search: the preferences returned are ignored (D8).
             del update["preferences"]
@@ -413,7 +421,8 @@ class Conversation:
     async def _search(self, state: ConversationState) -> dict[str, Any]:
         preferences = Preferences.model_validate(state["preferences"])
         shown = list(state.get("shown", []))
-        brief = build_brief(preferences, shown, state["user_message"])
+        asked = state.get("recipes_asked")
+        brief = build_brief(preferences, shown, state["user_message"], asked)
         if self.on_event:
             self.on_event(SEARCHING)
         try:
@@ -438,7 +447,7 @@ class Conversation:
             keep = [r.title for r in result.recipes]
             counter = CallCounter(limit=S.ORCHESTRATOR_MAX_MODEL_CALLS, used=state.get("model_calls", 0))
             written = await self._sentences(state, result, counter)
-            reply = render.suggestions_reply(written[0], result, written[1])
+            reply = render.suggestions_reply(written[0], result, written[1], asked)
             known = {r["id"] for r in shown}
             shown += [
                 RecipeFacts.model_validate(r.model_dump()).model_dump()
@@ -688,14 +697,21 @@ class Conversation:
         """
         reply = state["reply"]
         by_code = bool(state.get("reply_by_code"))
-        update: dict[str, Any] = {"english_reply": reply if by_code else "", "translated": False, "translation_calls": 0}
+        update: dict[str, Any] = {
+            "english_reply": reply if by_code else "",
+            "translated": False,
+            "translation_calls": 0,
+            "english_lines": 0,
+        }
         current = state.get("language") or S.DEFAULT_LANGUAGE
         if by_code and current != S.DEFAULT_LANGUAGE and state.get("action") != "error":
             result = await language.translate(
                 self.translator, reply, current, state.get("keep") or [], state.get("written") or []
             )
             reply = result.text
-            update.update(translated=result.translated, translation_calls=result.calls)
+            update.update(
+                translated=result.translated, translation_calls=result.calls, english_lines=result.english_lines
+            )
         return {
             **update,
             "reply": reply,
@@ -771,13 +787,19 @@ class Conversation:
             return self._welcome
         with self.tracer.turn("session-start", self._labels()) as root:
             welcome = await self._welcome_text()
-            root.put(output=welcome.text, returning=welcome.returning, language=welcome.language)
+            root.put(
+                output=welcome.text,
+                returning=welcome.returning,
+                language=welcome.language,
+                english_lines=welcome.english_lines,
+            )
         self._welcome = Welcome(
             welcome.text,
             returning=welcome.returning,
             language=welcome.language,
             translated=welcome.translated,
             translation_calls=welcome.translation_calls,
+            english_lines=welcome.english_lines,
             english_text=welcome.english_text,
             usage=root.usage(),
             trace=self.tracer.report(root),
@@ -791,16 +813,17 @@ class Conversation:
         if not remembered.has_something:
             return Welcome(render.GREETING, returning=False, language=current)
         text = render.welcome(remembered.model_dump())
-        translated, calls, english = text, 0, text
+        translated, calls, english, in_english = text, 0, text, 0
         if current != S.DEFAULT_LANGUAGE:
             result = await language.translate(self.translator, text, current, [r.title for r in remembered.chosen])
-            translated, calls = result.text, result.calls
+            translated, calls, in_english = result.text, result.calls, result.english_lines
         return Welcome(
             translated,
             returning=True,
             language=current,
             translated=translated != english,
             translation_calls=calls,
+            english_lines=in_english,
             english_text=english,
         )
 
@@ -821,6 +844,7 @@ class Conversation:
                 language=values.get("language") or S.DEFAULT_LANGUAGE,
                 image_status=(values.get("image") or {}).get("status", "none"),
                 memory_status=(values.get("memory") or {}).get("status", "off"),
+                english_lines=values.get("english_lines") or 0,
             )
         return Turn(
             reply=values["reply"],
@@ -834,6 +858,7 @@ class Conversation:
             language=values.get("language") or S.DEFAULT_LANGUAGE,
             translated=bool(values.get("translated")),
             translation_calls=values.get("translation_calls") or 0,
+            english_lines=values.get("english_lines") or 0,
             english_reply=values.get("english_reply") or "",
             image=ImageResult.model_validate(values["image"]) if values.get("image") else None,
             memory=MemoryReport(**values["memory"]) if values.get("memory") else MemoryReport(),
@@ -865,6 +890,8 @@ class Conversation:
             "english_reply": "",
             "translated": False,
             "translation_calls": 0,
+            "english_lines": 0,
+            "recipes_asked": None,
             "presented": None,
             "image": None,
             "memory_request": "",

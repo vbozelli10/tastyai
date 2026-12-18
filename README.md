@@ -213,9 +213,11 @@ flowchart TD
 ```
 
 1. **Understand** (one model call) returns a typed record: the action, the complete
-   updated preferences in English, the language of the message, and for a comparison
-   the ids and the aspect. "Something quicker" becomes a time limit below the fastest
-   recipe shown, which code works out and gives to the model.
+   updated preferences in English, the language of the message, for a search the number
+   of recipes asked for ("show me five"), and for a comparison the ids and the aspect.
+   "Something quicker" becomes a time limit below the fastest recipe shown, which code
+   works out and gives to the model. "Something with beef?" after a list is a new
+   search, even when a recipe shown has beef.
 2. **One branch** does the work. `respond` covers a greeting, a single clarifying
    question and declining what is not about food.
 3. **Localize** translates a reply written by code when the conversation is not in
@@ -310,9 +312,13 @@ every language.
 
 The check compares the translation with the English reply line by line: the same lines,
 the same numbers on each line, every title and link letter for letter, and no line left
-in English. A failed translation is tried once more with the failing lines named; when
-that fails, the person gets the English reply, which is correct. Titles and quantities
-stay in English, because they are the catalog's and the person uses them to choose.
+in English. A failed translation is tried once more with the failing lines named. When
+the second try still fails on a few lines, at most a third of them, it is sent with those
+lines in English, as code wrote them: a recipe in Portuguese with one direction in
+English, never a direction with a wrong number. With more failing lines, or a line added
+or left out, the person gets the English reply, which is correct. The turn reports how
+many lines stayed in English. Titles and quantities stay in English, because they are
+the catalog's and the person uses them to choose.
 
 ### 6.6 Recipe image
 
@@ -375,9 +381,10 @@ run.
 | | Ingredients to avoid | Code fetches each proposed recipe and looks for the word, singular and plural |
 | | Recipes already shown are not repeated | Their ids go in the brief and are dropped from the result |
 | | Loosened limits are said | Worked out by comparing the recipes with the brief, and stated in the reply |
+| | The number of recipes asked for | The model reads it ("show me five"); code keeps it between 1 and 5 for that search only, trims the result to it, and says when fewer were found |
 | Cost | A turn has a maximum cost | Model calls counted, retries included: 3 for the orchestrator, 8 search steps, 2 translation calls, 2 image requests |
 | | Tokens and cost are the service's | Read from each answer, never estimated; a missing cost makes the total "at least" |
-| Language | A translated reply holds the same facts | Lines, numbers, titles and links compared with the English reply |
+| Language | A translated reply holds the same facts | Lines, numbers, titles and links compared with the English reply; a line that fails twice is sent in English, as code wrote it |
 | | The conversation language | Kept by code; an empty or invalid value from the model changes nothing |
 | Image | An image only for a recipe presented | A fixed step of the graph after the full recipe; no model decides it |
 | | No free text of a recipe reaches the image model | The description is built from the title, ingredient names and cuisine |
@@ -523,22 +530,34 @@ lower; with a trusted judge (and at most a tenth missing) a criterion's mean is 
 tolerances; rules have none. Flips (an expected behaviour that changed) are always
 listed. A run stops before its next case at its cost cap ($0.75 by default).
 
-**Measured** on 2026-12-18, every case with the judge:
+**Measured** on 2026-12-18, every case with the judge. The first two runs are before the
+fixes of `fix-evaluation-findings`; the third is after them, and is the current baseline:
 
-| | Baseline run | Second run |
-|---|---|---|
-| Cost | $0.132 (assistant $0.101, judge $0.013, images $0.016, calibration $0.002) | $0.121 |
-| Time | 311 s | 263 s |
-| Rules | 167/167 | 167/167 |
-| Expected behaviour | 137/141 (97.2%) | 136/140 (97.1%) |
-| Relevance, faithfulness, language, conversation | 4.74, 4.33, 4.73, 4.46 | 4.78, 4.44, 4.88, 4.40 |
+| | First run | Second run | After the fixes (baseline) |
+|---|---|---|---|
+| Cost | $0.132 (assistant $0.101, judge $0.013, images $0.016, calibration $0.002) | $0.121 | $0.128 (assistant $0.097, judge $0.013, images $0.016, calibration $0.002) |
+| Time | 311 s | 263 s | 272 s |
+| Rules | 167/167 | 167/167 | 165/165 |
+| Expected behaviour | 137/141 (97.2%) | 136/140 (97.1%) | 139/141 (98.6%) |
+| Relevance, faithfulness, language, conversation | 4.74, 4.33, 4.73, 4.46 | 4.78, 4.44, 4.88, 4.40 | 4.77, 4.07, 4.96, 4.60 |
 
-The judge placed 16 of 16 calibration examples in their band; the second run is not a
-regression. With the diet removed from the search brief (a known-bad change, patched in
+The judge placed 16 of 16 calibration examples in their band in each run, and no run is
+a regression. With the diet removed from the search brief (a known-bad change, patched in
 memory), the run is a regression and `rule.diet` names the five turns that showed meat
-to a vegetarian. What the runs found in the assistant: some Spanish and Portuguese
-translations of a full recipe fail their number check and are sent in English; "show me
-five" showed three.
+to a vegetarian.
+
+**What the runs found, and what changed.** Before the fixes, some Spanish and Portuguese
+translations of a full recipe failed their number check on one line ("metade" for
+"1/2") and the whole reply was sent in English; "show me five" showed three; and once,
+"Something with beef?" after a list was taken as a comparison. After the fixes, measured
+in three runs of the five cases concerned and in the full run: every full recipe was
+sent in the person's language, once with 1 of 27 lines in English; "show me five" showed
+5 each time; "Something with beef?" was a search each time. The faithfulness mean is
+lower, and its reasons are about the descriptions the model writes for each recipe
+("served over rice" when the catalog lists no rice), plus the one line left in English;
+that is not what this change touched, and it stays within the regression tolerance of
+the judge's means. One flip went the other way: after "forget me", "¿Qué puedo cenar
+hoy?" got a clarifying question instead of a search.
 
 | Exit status of `tastyai-eval run` | When |
 |---|---|
@@ -598,7 +617,7 @@ near a fifth of a cent.
 | A model returns output that does not match its record | Sent back once with the reason |
 | A reply is cut at the token limit | Sent back, never read as "nothing found" |
 | Nothing fits the request | The search agent loosens a limit and the reply says which; or says nothing was found |
-| A translation fails its check twice | The English reply is sent |
+| A translation fails its check twice | The failing lines are sent in English, the rest translated; with more than a third failing, the whole English reply |
 | The image fails | The recipe is sent without it, with the reason reported |
 | The memory cannot be read or saved | A new person's session; the save is tried again next turn |
 | The recipe tools stop | The search is reported as not possible; the evaluation restarts them for the next case |
@@ -607,21 +626,23 @@ near a fifth of a cent.
 
 ## 13. Tests and continuous integration
 
-979 tests, at least one per scenario in the specs:
+1,012 tests, at least one per scenario in the specs. A plain `pytest` runs 986 of them and
+spends nothing:
 
-- **928 need no dataset and no key.** Models are replaced by a scripted model that
+- **959 need no dataset and no key.** Models are replaced by a scripted model that
   returns prepared replies and tool calls; the recipe tools run on a small index built
   from a fixture of 1,015 recipes; the image service, the LangFuse service and the
   OpenRouter answers are stand-ins on this machine. They include the whole evaluation
-  with stand-ins and the two workflows read as files.
+  with stand-ins, the two workflows read as files, and the five translations the
+  evaluation saw sent in English, as LangFuse recorded them.
 - **27 need the full catalog** (`full_data`): the real catalog, index and MCP server.
-- **24 call the real services** (`live`, about seven cents): conversations in three
-  languages, memory over two sessions, an image, traces read back from LangFuse, and one
-  evaluated case whose scores are read back.
+- **26 call the real services** (`live`, about seven cents): conversations in three
+  languages, memory over two sessions, an image, traces read back from LangFuse, one
+  evaluated case whose scores are read back, "show me five" and "something with beef?".
 
 | Workflow | Runs | Does |
 |---|---|---|
-| `.github/workflows/tests.yml` | Every push and pull request | The 928 free tests; no secret; CPU PyTorch; pip and model caches |
+| `.github/workflows/tests.yml` | Every push and pull request | The 959 free tests; no secret; CPU PyTorch; pip and model caches |
 | `.github/workflows/evaluation.yml` | Started by hand (cases, judge, cost cap as inputs) | `tastyai-eval run`; the report on the run's page; the run folder kept 30 days; fails on a regression; never two at once |
 
 The evaluation is started by hand because each run costs money and most pushes do not
@@ -737,7 +758,7 @@ evals/                         Cases, calibration examples, the evaluation catal
 openspec/specs/                The nine capabilities' requirements and scenarios
 openspec/changes/archive/      The ten changes: proposal, design, tasks, spec deltas
 .github/workflows/             The free tests on every push; the evaluation by hand
-tests/                         979 tests and their fixtures and stand-ins
+tests/                         1,012 tests and their fixtures and stand-ins
 ```
 
 ## 16. How it was specified
@@ -774,8 +795,9 @@ The capabilities: `recipe-catalog`, `recipe-search`, `recipes-mcp`, `recipe-agen
   recipe that states some durations but not all is listed too short.
 - **Labels are imperfect** (cuisine 84%, meal type 72%), which is why neither is a hard
   filter.
-- **A harmless change fails the translation check** ("dos" for "2"), and the reply is then
-  sent in English; the evaluation sees this in some full recipes.
+- **A harmless change fails the translation check** ("metade" for "1/2", "dos" for "2"),
+  and that line is then sent in English. A recipe can have one direction in English in
+  the middle of a Spanish reply.
 - **The picture can be wrong** (another dish, an ingredient the recipe lacks); code checks
   that it is a picture, not what it shows.
 - **The memory trusts a name.** Anyone on the machine can use another person's name; a

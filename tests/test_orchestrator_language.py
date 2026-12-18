@@ -479,8 +479,11 @@ def test_a_translated_turn():
 
 
 def test_a_turn_that_fell_back_to_english():
-    """Scenarios "A turn that fell back to English" and "A number wrong twice", in a whole turn."""
-    wrong = spanish(lambda translated: translated.replace("- 20 min", "- 25 min"))
+    """Scenarios "A turn that fell back to English" and "Many lines wrong", in a whole turn.
+
+    Both recipe lines are wrong, 2 of 4 lines: more than a third, so the English reply is sent.
+    """
+    wrong = spanish(lambda translated: translated.replace("- 20 min", "- 25 min").replace("- 45 min", "- 50 min"))
     model = scripted(
         understand("search", language="es", description="italian dinner"), reply_text(), wrong, wrong,
         understand("ask", reply="¿Cuál prefieres?", language=""),

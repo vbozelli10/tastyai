@@ -397,8 +397,12 @@ def test_a_number_changed_then_corrected(caplog):
 
 
 def test_a_number_wrong_twice(caplog):
-    """Scenario "A number wrong twice": the English reply is sent."""
-    wrong = SUGGESTIONS_ES.replace("- 42 min", "- 45 min")
+    """Scenario "A number wrong twice": wrong on every line, both times, so the English reply is sent."""
+    wrong = (
+        SUGGESTIONS_ES.replace("- 42 min", "- 45 min").replace("- 18 min", "- 20 min").replace("609,4", "600")
+        .replace("¡Una cena", "¡2 cenas").replace("¿Cuál", "¿Cuál de las 3")
+    )
+    assert len(language.problems(SUGGESTIONS_EN, wrong, TITLES)) == 5
     model = scripted(translation(wrong), translation(wrong))
     with caplog.at_level(logging.WARNING, logger="tastyai.agents"):
         result = translate(model)
@@ -421,8 +425,14 @@ def test_a_failed_call_is_tried_once_more():
 
 
 def test_a_failed_call_leaves_no_try_for_a_failed_check():
+    """No second try is left: the one translation is sent in part, its failing line in English (fix D1)."""
     model = scripted(RuntimeError("timeout"), translation(SUGGESTIONS_ES.replace("- 42 min", "- 45 min")))
-    assert translate(model) == language.Translation(SUGGESTIONS_EN, False, 2)
+    result = translate(model)
+    assert result.translated and result.calls == 2 and result.english_lines == 1
+    assert SUGGESTIONS_EN.splitlines()[2] in result.text.splitlines()  # the first recipe, as code wrote it
+    two_wrong = SUGGESTIONS_ES.replace("- 42 min", "- 45 min").replace("- 18 min", "- 20 min")
+    model = scripted(RuntimeError("timeout"), translation(two_wrong))
+    assert translate(model) == language.Translation(SUGGESTIONS_EN, False, 2)  # 2 of 5 lines: more than a third
 
 
 def test_a_reply_too_long_to_translate(caplog):

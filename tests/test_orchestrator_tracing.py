@@ -177,7 +177,7 @@ def test_a_translation_is_under_localize():
     assert turn.translated
     localize = next(s for s in turn.record.children if s.name == "localize")
     assert localize.names() == ["orchestrator-translate"]
-    assert localize.metadata == {"translated": True, "translation_calls": 1}
+    assert localize.metadata == {"translated": True, "translation_calls": 1, "english_lines": 0}
 
 
 def test_images_switched_off():
