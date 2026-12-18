@@ -10,7 +10,7 @@ the person's diet in the next session.
 This document describes how it is built: the components, how one message flows through
 them, what is left to a model and what code guarantees, how each turn is traced, and how
 the whole is evaluated. It was developed spec-first with
-[OpenSpec](https://github.com/Fission-AI/OpenSpec); the ten changes and their design
+[OpenSpec](https://github.com/Fission-AI/OpenSpec); the twelve changes and their design
 decisions are in `openspec/changes/archive/` (see [How it was specified](#16-how-it-was-specified)).
 
 **Contents**
@@ -47,7 +47,7 @@ decisions are in `openspec/changes/archive/` (see [How it was specified](#16-how
 | OpenRouter within a budget | Every model and the image API go through OpenRouter; each turn has a hard limit of calls; a turn costs about $0.002, a picture $0.008 | [10](#10-models-limits-and-cost) |
 | Each interaction inspectable as a trace | Each turn is one LangFuse trace: its steps, model calls with tokens and cost, tool calls, the image | [8](#8-observability-tracing) |
 | An evaluation suite, deterministic code and LLM-as-a-judge, for regression in CI | 20 fixed conversations checked by 7 rules and 9 expected behaviours in code, and judged by a second model on 4 criteria; a saved baseline; GitHub Actions | [9](#9-the-evaluation-suite) |
-| Spec-driven development | 10 OpenSpec changes, 9 capabilities, every task ticked against a passing check | [16](#16-how-it-was-specified) |
+| Spec-driven development | 12 OpenSpec changes, 9 capabilities, every task ticked against a passing check | [16](#16-how-it-was-specified) |
 
 ## 2. System overview
 
@@ -102,8 +102,9 @@ flowchart LR
 message, choose searches, write a friendly sentence, translate, draw. Everything that
 must be true is done or checked by code: which recipes exist, their numbers, the diet,
 the full recipe, the cost of a turn, what is remembered. A model's output is always a
-typed record checked before it is used, and a model never writes a number the person
-reads. This is what lets a cheap model ($0.10 per million input tokens) hold the
+typed record checked before it is used. The numbers about recipes are written by code;
+a translation's numbers are checked against the English, and code removes any number
+from the sentences of a comparison. This is what lets a cheap model ($0.10 per million input tokens) hold the
 conversation, and what the evaluation's rules check on every run.
 
 ## 3. The recipe data pipeline
@@ -146,8 +147,9 @@ release and the seed are pinned in `src/tastyai/data/settings.py`. Details: desi
 ## 4. Search over the vector database
 
 `RecipeSearch` embeds the query with `bge-m3` and ranks the catalog by meaning in a local
-Qdrant collection (no server), then applies hard filters: `max_total_minutes`,
-`max_carbs_g`, `max_kcal`, `low_carb`, `vegetarian`, `dairy_free`.
+Qdrant collection (no server). The hard filters are part of the same query, so every
+result meets them: `max_total_minutes`, `max_carbs_g`, `max_kcal`, `low_carb`,
+`vegetarian`, `dairy_free`.
 
 - **Unknown is never a match.** A time limit never returns a recipe whose time is
   unknown, and a nutrition limit never one whose nutrition is unknown.
@@ -237,7 +239,7 @@ known, and a fixed graph bounds the cost and makes every turn traceable step by 
 ```mermaid
 flowchart LR
     brief([brief]) --> model["model<br>chooses the next step"]
-    model -->|tool calls| tools["tools<br>search_recipes, get_recipe<br>over MCP"]
+    model -->|tool calls| tools["tools<br>search_recipes, get_recipe,<br>compare_recipes, over MCP"]
     tools --> model
     model -->|submit ids with reasons| finish["finish<br>code checks every id"]
     finish --> result([result])
@@ -269,7 +271,7 @@ sequenceDiagram
     R-->>O: action search, low_carb, max 13 min, language es
     O->>S: brief (English, filters, ids shown)
     S->>R: next step?
-    R-->>S: search_recipes("quick low-carb Italian dinner", max 17)
+    R-->>S: search_recipes("quick low-carb Italian dinner", max 13)
     S->>M: search_recipes
     M-->>S: recipes
     S->>R: next step?
@@ -315,12 +317,13 @@ every language.
 The check compares the translation with the English reply line by line: the same lines,
 the same numbers on each line, every title and link letter for letter, and no line left
 in English. A failed translation is tried once more with the failing lines named. When
-the second try still fails on a few lines, at most a third of them, it is sent with those
-lines in English, as code wrote them: a recipe in Portuguese with one direction in
-English, never a direction with a wrong number. With more failing lines, or a line added
-or left out, the person gets the English reply, which is correct. The turn reports how
-many lines stayed in English. Titles and quantities stay in English, because they are
-the catalog's and the person uses them to choose.
+both tries fail, the one that failed on fewer lines is sent, if they are at most a third
+of its lines, with those lines in English, as code wrote them: a recipe in Portuguese
+with one direction in English, never a direction with a wrong number. With more failing
+lines, or a line added or left out, the person gets the English reply, which is correct.
+The turn reports how many lines stayed in English. A reply over 6,000 characters (a few
+very long recipes) is not translated and is sent in English. Titles and quantities stay
+in English, because they are the catalog's and the person uses them to choose.
 
 ### 6.6 Recipe image
 
@@ -347,9 +350,9 @@ picture.
 
 | | Conversation state | Memory of the person |
 |---|---|---|
-| Holds | Messages, preferences, recipes shown, recipe chosen, language | Diet restrictions, ingredients to avoid, language, the last 10 recipes chosen, one line per session |
+| Holds | Messages, preferences, recipes shown, recipe chosen, language | Diet restrictions, up to 20 ingredients to avoid, language, the last 10 recipes chosen, a line for each of the last 5 sessions |
 | Lives | In the orchestrator's graph | One SQLite file, `data/memory/memory.sqlite3` |
-| Lasts | One session | Until the person asks to forget |
+| Lasts | One session | Until the person asks to forget; older recipes and sessions drop off past those limits |
 | Written | Every step | The remember step, when a value changed |
 
 - **Typed values, copied by code.** No model summarizes a session: a summary would cost a
@@ -364,7 +367,8 @@ picture.
   characters for 3 turns, against 515 here) and restores a session instead of telling a
   new one who the person is.
 - **A memory failure never breaks a turn:** an unreadable file gives the session of a new
-  person, and a failed save is tried again by the next turn.
+  person, and nothing is saved over it in that session; a failed save is tried again by
+  the next turn.
 
 ## 7. What the model decides and what code guarantees
 
@@ -384,7 +388,7 @@ run.
 | | Recipes already shown are not repeated | Their ids go in the brief and are dropped from the result |
 | | Loosened limits are said | Worked out by comparing the recipes with the brief, and stated in the reply |
 | | The number of recipes asked for | The model reads it ("show me five"); code keeps it between 1 and 5 for that search only, trims the result to it, and says when fewer were found |
-| Cost | A turn has a maximum cost | Model calls counted, retries included: 3 for the orchestrator, 8 search steps, 2 translation calls, 2 image requests |
+| Cost | A turn has a maximum cost | Limits per turn: 3 orchestrator calls, 2 translation calls and 2 image requests, retries included; 8 search agent steps, each of whose calls may be retried once |
 | | Tokens and cost are the service's | Read from each answer, never estimated; a missing cost makes the total "at least" |
 | Language | A translated reply holds the same facts | Lines, numbers, titles and links compared with the English reply; a line that fails twice is sent in English, as code wrote it |
 | | The conversation language | Kept by code; an empty or invalid value from the model changes nothing |
@@ -598,8 +602,8 @@ at the 500-token limit), and the temperature is 0 for every model call and the j
 | The demo in Spanish: request, quicker, comparison, choice with image | 16 | $0.0147 |
 | A full evaluation run, with the judge | about 270 (200 by the assistant) | about $0.13 |
 
-Every orchestrator call sends about 3,600 input tokens of prompt and state, so the input
-side dominates; a cheap, fast model with code doing the exact work is what keeps a turn
+The understand call sends about 4,300 input tokens of prompt and state (4,262 for
+"hello"), so the input side dominates; a cheap, fast model with code doing the exact work is what keeps a turn
 near a fifth of a cent.
 
 ## 11. State and storage
@@ -621,13 +625,15 @@ near a fifth of a cent.
 
 | Failure | What happens |
 |---|---|
-| A model call fails | Retried once, then a short apology; the state is kept |
-| A model returns output that does not match its record | Sent back once with the reason |
+| A model call fails | Retried once, then a short apology, in English; the state is kept |
+| A model returns output that does not match its record | The understand step: sent back once with the reason. The sentences around a list or a comparison: fixed sentences instead |
 | A reply is cut at the token limit | Sent back, never read as "nothing found" |
 | Nothing fits the request | The search agent loosens a limit and the reply says which; or says nothing was found |
 | A translation fails its check twice | The failing lines are sent in English, the rest translated; with more than a third failing, the whole English reply |
+| A reply is over 6,000 characters | Sent in English, without a translation call |
 | The image fails | The recipe is sent without it, with the reason reported |
-| The memory cannot be read or saved | A new person's session; the save is tried again next turn |
+| The memory cannot be read | A new person's session, and nothing is saved over the file |
+| The memory cannot be saved | The save is tried again next turn |
 | The recipe tools stop | The search is reported as not possible; the evaluation restarts them for the next case |
 | Tracing fails | Logged once; the conversation is unchanged |
 | The judge fails | The judgement is missing; too many missing and the means are not compared |
@@ -765,7 +771,7 @@ src/tastyai/agents/
 src/tastyai/evals/             Cases, evaluation catalog, checks, language guess, judge, runner, report, tastyai-eval
 evals/                         Cases, calibration examples, the evaluation catalog, the baseline
 openspec/specs/                The nine capabilities' requirements and scenarios
-openspec/changes/archive/      The ten changes: proposal, design, tasks, spec deltas
+openspec/changes/archive/      The twelve changes: proposal, design, tasks, spec deltas
 .github/workflows/             The free tests on every push; the evaluation by hand
 tests/                         1,016 tests and their fixtures and stand-ins
 ```
