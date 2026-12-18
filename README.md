@@ -217,7 +217,9 @@ flowchart TD
    of recipes asked for ("show me five"), and for a comparison the ids and the aspect.
    "Something quicker" becomes a time limit below the fastest recipe shown, which code
    works out and gives to the model. "Something with beef?" after a list is a new
-   search, even when a recipe shown has beef.
+   search, even when a recipe shown has beef. A message that names a meal ("what can
+   I make for dinner?") is enough to search; a clarifying question is only for one
+   that names no meal, dish or ingredient ("I'm hungry").
 2. **One branch** does the work. `respond` covers a greeting, a single clarifying
    question and declining what is not about food.
 3. **Localize** translates a reply written by code when the conversation is not in
@@ -531,15 +533,16 @@ tolerances; rules have none. Flips (an expected behaviour that changed) are alwa
 listed. A run stops before its next case at its cost cap ($0.75 by default).
 
 **Measured** on 2026-12-18, every case with the judge. The first two runs are before the
-fixes of `2026-12-18-fix-evaluation-findings`; the third is after them, and is the current baseline:
+fixes of `2026-12-18-fix-evaluation-findings`, the third after them, and the fourth after
+`2026-12-18-fix-meal-request-search`; the fourth is the current baseline:
 
-| | First run | Second run | After the fixes (baseline) |
-|---|---|---|---|
-| Cost | $0.132 (assistant $0.101, judge $0.013, images $0.016, calibration $0.002) | $0.121 | $0.128 (assistant $0.097, judge $0.013, images $0.016, calibration $0.002) |
-| Time | 311 s | 263 s | 272 s |
-| Rules | 167/167 | 167/167 | 165/165 |
-| Expected behaviour | 137/141 (97.2%) | 136/140 (97.1%) | 139/141 (98.6%) |
-| Relevance, faithfulness, language, conversation | 4.74, 4.33, 4.73, 4.46 | 4.78, 4.44, 4.88, 4.40 | 4.77, 4.07, 4.96, 4.60 |
+| | First run | Second run | After the first fixes | After the meal rule (baseline) |
+|---|---|---|---|---|
+| Cost | $0.132 (assistant $0.101, judge $0.013, images $0.016, calibration $0.002) | $0.121 | $0.128 | $0.127 (assistant $0.096, judge $0.013, images $0.016, calibration $0.002) |
+| Time | 311 s | 263 s | 272 s | 271 s |
+| Rules | 167/167 | 167/167 | 165/165 | 170/170 |
+| Expected behaviour | 137/141 (97.2%) | 136/140 (97.1%) | 139/141 (98.6%) | 141/141 (100%) |
+| Relevance, faithfulness, language, conversation | 4.74, 4.33, 4.73, 4.46 | 4.78, 4.44, 4.88, 4.40 | 4.77, 4.07, 4.96, 4.60 | 4.82, 4.14, 4.94, 4.71 |
 
 The judge placed 16 of 16 calibration examples in their band in each run, and no run is
 a regression. With the diet removed from the search brief (a known-bad change, patched in
@@ -557,7 +560,12 @@ lower, and its reasons are about the descriptions the model writes for each reci
 ("served over rice" when the catalog lists no rice), plus the one line left in English;
 that is not what this change touched, and it stays within the regression tolerance of
 the judge's means. One flip went the other way: after "forget me", "¿Qué puedo cenar
-hoy?" got a clarifying question instead of a search.
+hoy?" got a clarifying question instead of a search, in every run. The prompt had no rule
+for a message that names only a meal, and small edits elsewhere in it flipped the
+answer; even the prompt from before the fixes asked. A rule now says that a named meal,
+dish or ingredient is enough to search, with examples that are not the evaluation's
+sentence. The turn has been a search in every run since, "Something nice." and "Tengo
+hambre." still get their one question, and the full run passed every expectation.
 
 | Exit status of `tastyai-eval run` | When |
 |---|---|
@@ -626,23 +634,24 @@ near a fifth of a cent.
 
 ## 13. Tests and continuous integration
 
-1,012 tests, at least one per scenario in the specs. A plain `pytest` runs 986 of them and
+1,016 tests, at least one per scenario in the specs. A plain `pytest` runs 989 of them and
 spends nothing:
 
-- **959 need no dataset and no key.** Models are replaced by a scripted model that
+- **962 need no dataset and no key.** Models are replaced by a scripted model that
   returns prepared replies and tool calls; the recipe tools run on a small index built
   from a fixture of 1,015 recipes; the image service, the LangFuse service and the
   OpenRouter answers are stand-ins on this machine. They include the whole evaluation
   with stand-ins, the two workflows read as files, and the five translations the
   evaluation saw sent in English, as LangFuse recorded them.
 - **27 need the full catalog** (`full_data`): the real catalog, index and MCP server.
-- **26 call the real services** (`live`, about seven cents): conversations in three
+- **27 call the real services** (`live`, about seven cents): conversations in three
   languages, memory over two sessions, an image, traces read back from LangFuse, one
-  evaluated case whose scores are read back, "show me five" and "something with beef?".
+  evaluated case whose scores are read back, "show me five", "something with beef?" and
+  "what can I make for dinner?".
 
 | Workflow | Runs | Does |
 |---|---|---|
-| `.github/workflows/tests.yml` | Every push and pull request | The 959 free tests; no secret; CPU PyTorch; pip and model caches |
+| `.github/workflows/tests.yml` | Every push and pull request | The 962 free tests; no secret; CPU PyTorch; pip and model caches |
 | `.github/workflows/evaluation.yml` | Started by hand (cases, judge, cost cap as inputs) | `tastyai-eval run`; the report on the run's page; the run folder kept 30 days; fails on a regression; never two at once |
 
 The evaluation is started by hand because each run costs money and most pushes do not
@@ -758,7 +767,7 @@ evals/                         Cases, calibration examples, the evaluation catal
 openspec/specs/                The nine capabilities' requirements and scenarios
 openspec/changes/archive/      The ten changes: proposal, design, tasks, spec deltas
 .github/workflows/             The free tests on every push; the evaluation by hand
-tests/                         1,012 tests and their fixtures and stand-ins
+tests/                         1,016 tests and their fixtures and stand-ins
 ```
 
 ## 16. How it was specified
@@ -781,6 +790,7 @@ was ticked only when its check passed. Archiving merged the deltas into
 | `2026-12-17-add-tracing` | Traces in LangFuse and usage per turn | D1–D17 | 66 |
 | `2026-12-17-add-evaluation-suite` | Checks, judge, scores, baseline, CI | D1–D17 | 57 |
 | `2026-12-18-fix-evaluation-findings` | Translations sent in part, the number of recipes asked for, "something with beef?" | D1–D9 | 34 |
+| `2026-12-18-fix-meal-request-search` | A named meal is enough to search | D1–D3 | 11 |
 
 The capabilities: `recipe-catalog`, `recipe-search`, `recipes-mcp`, `recipe-agent`,
 `conversation-orchestrator`, `recipe-image`, `session-memory`, `conversation-tracing`,

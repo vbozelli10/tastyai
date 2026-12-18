@@ -196,6 +196,14 @@ def test_several_preferences_in_one_message_live(usage):
     assert turn.action == "search" and len(search.briefs) == 1
 
 
+def test_a_meal_named_is_a_search_live(usage):
+    """fix-meal-request-search 2.1: a message that names only a meal is enough to search."""
+    turn, _, search = one_message("What can I make for dinner?")
+    print(f"\n[understood] action={turn.action} description={[b.description for b in search.briefs]}")
+    assert turn.action == "search" and len(search.briefs) == 1
+    assert "dinner" in search.briefs[0].description.lower()
+
+
 def test_greeting_live(usage):
     turn, _, search = one_message("hello")
     print(f"\n[reply] action={turn.action}: {turn.reply}")
