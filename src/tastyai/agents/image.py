@@ -29,6 +29,7 @@ from typing import Any, Literal
 import httpx
 from pydantic import BaseModel
 
+from tastyai.agents import tracing
 from tastyai.data import settings as S
 
 log = logging.getLogger("tastyai.agents")
@@ -186,6 +187,20 @@ def _cost(body: Any) -> float | None:
     return float(cost) if isinstance(cost, (int, float)) and not isinstance(cost, bool) else None
 
 
+def _record_image(rec: Any, result: ImageResult) -> None:
+    """What the image led to, in the trace of the turn (add-tracing D5). A reused image has no request and no cost."""
+    rec.put(
+        output=result.path,
+        model=result.model or rec.model,
+        requests=result.requests,
+        cost_usd=result.cost_usd,
+        answered=result.status == "generated" or result.cost_usd is not None,  # billed
+        image_status=result.status,
+    )
+    if result.status == "failed":
+        rec.fail(f"{result.reason}: {result.detail}" if result.detail else result.reason)
+
+
 class Illustrator:
     """Makes the image of a recipe, once: `await illustrator(record)` returns an `ImageResult`.
 
@@ -215,11 +230,17 @@ class Illustrator:
 
     async def __call__(self, record: dict[str, Any]) -> ImageResult:
         started = time.monotonic()
-        try:
-            return await self._illustrate(record, started)
-        except Exception as e:  # a failure gives a result, not an error
-            log.warning("image of recipe %s failed: %s", record.get("id"), e)
-            return self._failed(started, 0, "error", type(e).__name__)
+        with tracing.record("image", "recipe-image", model=self.model) as rec:
+            try:
+                if rec is not None:
+                    rec.put(input=describe(record))
+                result = await self._illustrate(record, started)
+            except Exception as e:  # a failure gives a result, not an error
+                log.warning("image of recipe %s failed: %s", record.get("id"), e)
+                result = self._failed(started, 0, "error", type(e).__name__)
+            if rec is not None:
+                _record_image(rec, result)
+            return result
 
     def _failed(self, started: float, requests: int, reason: str, detail: str = "") -> ImageResult:
         return ImageResult(

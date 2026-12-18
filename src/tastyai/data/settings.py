@@ -136,6 +136,16 @@ MEMORY_MAX_SESSIONS = 5  # session records kept for one person
 MEMORY_MAX_AVOID = 20  # ingredients to avoid kept for one person
 MEMORY_DESCRIPTION_MAX_CHARS = 80  # the words kept about a session
 MEMORY_LOCK_TIMEOUT_S = 2  # how long a save waits for a file another program holds
+# Tracing (add-tracing, design D8, D9, D10, D12, D15). The three LangFuse names are the ones its package reads.
+TRACE_PUBLIC_KEY_VAR = "LANGFUSE_PUBLIC_KEY"
+TRACE_SECRET_KEY_VAR = "LANGFUSE_SECRET_KEY"
+TRACE_BASE_URL_VAR = "LANGFUSE_BASE_URL"  # optional: without it the package uses the EU service
+TRACE_CONTENT_VAR = "TASTYAI_TRACE_CONTENT"  # optional: "off" leaves the texts and the person's name out
+TRACE_CHECK_TIMEOUT_S = 5  # how long a session waits for the tracing service to accept the keys
+TRACE_SEND_TIMEOUT_S = 10  # how long the end of a conversation waits for traces still to be sent
+TRACE_MAX_TEXT_CHARS = 20_000  # a longer text is cut
+TRACE_CUT_MARK = " [cut]"
+TRACE_TAG = "tastyai"  # on every trace
 DEFAULT_RECIPES_WANTED = 3
 MIN_RECIPES_WANTED = 1
 MAX_RECIPES_WANTED = 5

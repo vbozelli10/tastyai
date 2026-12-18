@@ -23,6 +23,10 @@ The conversation state lasts one session. Between sessions a few typed values ar
 kept for the person in a file (`memory.py`): they are read once, before the first
 message, and saved by the last step, `remember`, with no model call
 (add-session-memory, design D1, D6, D7).
+
+Each turn is recorded as a trace: every node is a step, and what a step calls is
+recorded under it (`tracing.py`). A turn reports what it used whether or not it is
+traced (add-tracing, design D1, D3, D7).
 """
 
 from __future__ import annotations
@@ -39,7 +43,7 @@ from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, System
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 
-from tastyai.agents import comparison, language, prompts, render
+from tastyai.agents import comparison, language, prompts, render, tracing
 from tastyai.agents.image import ImageResult
 from tastyai.agents.memory import MemoryStore, Remembered, Snapshot, clean_name, one_line
 from tastyai.agents.llm import (
@@ -62,6 +66,7 @@ from tastyai.agents.records import (
     new_state,
 )
 from tastyai.agents.tools import RecipeTools, ToolsUnavailable
+from tastyai.agents.tracing import Record, TraceLabels, TraceReport, Tracer, Usage
 from tastyai.data import settings as S
 
 log = logging.getLogger("tastyai.agents")
@@ -91,6 +96,8 @@ class Welcome:
     translated: bool = False
     translation_calls: int = 0
     english_text: str = ""  # what code wrote, before translation
+    usage: Usage = field(default_factory=lambda: tracing.NO_USAGE)  # what the start used (add-tracing D7)
+    trace: TraceReport = field(default_factory=TraceReport)  # the trace of the start, when one was recorded
 
 
 @dataclass
@@ -111,6 +118,9 @@ class Turn:
     english_reply: str = ""  # what code wrote, before translation; empty when the model wrote the reply
     image: ImageResult | None = None  # the image of the recipe chosen this turn; None when none was asked for
     memory: MemoryReport = field(default_factory=MemoryReport)  # what happened to the person's memory
+    usage: Usage = field(default_factory=Usage)  # what the turn used: every model call, tokens, cost (add-tracing D7)
+    trace: TraceReport = field(default_factory=TraceReport)  # whether the turn was traced, and its trace id
+    record: Record | None = field(default=None, repr=False)  # the record of the turn, as a tree
 
 
 def _recipe_line(recipe: dict[str, Any], position: int | None) -> str:
@@ -200,6 +210,38 @@ def recent_messages(state: ConversationState) -> list[BaseMessage]:
     ]
 
 
+def step_record(name: str, update: dict[str, Any], state: ConversationState) -> tuple[Any, dict[str, Any]]:
+    """What a step decided, for its record (add-tracing D5): (its output, values kept with content off)."""
+    values: dict[str, Any] = {}
+    output: Any = None
+    if name == "understand":
+        values.update(action=update.get("action", ""), language=update.get("language", state.get("language", "")))
+        output = {"action": update.get("action", ""), "preferences": update.get("preferences")}
+    elif name == "search":
+        result = update.get("result") or {}
+        values.update(outcome=result.get("outcome", ""), recipes=len(result.get("recipes") or []))
+        output = {"outcome": result.get("outcome", ""), "ids": [r.get("id") for r in result.get("recipes") or []]}
+    elif name == "present":
+        output = {"chosen_id": update.get("chosen_id") or state.get("pending_choice")}
+    elif name == "compare":
+        values.update(aspect=state.get("aspect") or "")
+        output = {"ids": list(update.get("compared") or [])}
+    elif name == "localize":
+        values.update(translated=bool(update.get("translated")), translation_calls=update.get("translation_calls") or 0)
+    elif name == "illustrate":
+        image = update.get("image") or {}
+        values.update(image_status=image.get("status", "none"))
+    elif name in ("remember", "memory"):
+        memory = update.get("memory") or {}
+        if memory:
+            values.update(
+                memory_status=memory.get("status", ""),
+                memory_reason=memory.get("reason", ""),
+                memory_request=memory.get("request", ""),
+            )
+    return output, values
+
+
 class Conversation:
     """One session: send messages, get replies. The state lives here and nowhere else.
 
@@ -219,7 +261,9 @@ class Conversation:
         illustrator: Illustrate | None = None,
         memory: MemoryStore | None = None,
         user: str = S.MEMORY_DEFAULT_USER,
+        tracer: Tracer | None = None,
     ):
+        self.tracer = tracer or Tracer()  # without one, turns are recorded into memory only, and not sent
         self.memory = memory  # without one, the conversation runs with memory switched off
         self.user = clean_name(user) if memory is not None else user
         self.search = search
@@ -243,15 +287,20 @@ class Conversation:
 
     def _build(self):
         graph = StateGraph(ConversationState)
-        graph.add_node("understand", self._understand)
-        graph.add_node("respond", self._respond)
-        graph.add_node("search", self._search)
-        graph.add_node("present", self._present)
-        graph.add_node("compare", self._compare)
-        graph.add_node("memory", self._memory)
-        graph.add_node("localize", self._localize)
-        graph.add_node("remember", self._remember)
-        graph.add_node("illustrate", self._illustrate)
+        self.steps: list[str] = []  # the nodes, each recorded as a step of the turn (add-tracing D3)
+        for name, work in (
+            ("understand", self._understand),
+            ("respond", self._respond),
+            ("search", self._search),
+            ("present", self._present),
+            ("compare", self._compare),
+            ("memory", self._memory),
+            ("localize", self._localize),
+            ("remember", self._remember),
+            ("illustrate", self._illustrate),
+        ):
+            graph.add_node(name, self._step(name, work))
+            self.steps.append(name)
         graph.add_edge(START, "understand")
         graph.add_conditional_edges("understand", self._route, {node: node for node in TURN_STEPS})
         for node in TURN_STEPS:
@@ -262,6 +311,24 @@ class Conversation:
         graph.add_edge("present", "illustrate")
         graph.add_edge("illustrate", END)
         return graph.compile(checkpointer=InMemorySaver())
+
+    @staticmethod
+    def _step(name: str, work: Callable[[ConversationState], Awaitable[dict[str, Any]]]):
+        """A node of the turn that is recorded as a step, with what it decided (add-tracing D3, D5)."""
+
+        async def step(state: ConversationState) -> dict[str, Any]:
+            with tracing.record("step", name) as rec:
+                update = await work(state)
+                if rec is not None:
+                    try:
+                        output, values = step_record(name, update, state)
+                        rec.put(output=output, **values)
+                    except Exception as e:  # what a step decided is kept; never at the cost of the turn
+                        log.debug("step %s not recorded: %s", name, e)
+                return update
+
+        step.__name__ = name
+        return step
 
     @staticmethod
     def _route(state: ConversationState) -> str:
@@ -652,11 +719,22 @@ class Conversation:
         if self.memory is None:
             self._seed = {}
             return self._seed
-        try:
-            remembered = self.memory.read(self.user)
-        except Exception as e:  # the store does not raise; a stand-in or a bug might
-            log.warning("memory not read (error): %s", e)
-            remembered = Remembered(reason="error")
+        with tracing.record("span", "read-memory", input=self.user) as rec:
+            try:
+                remembered = self.memory.read(self.user)
+            except Exception as e:  # the store does not raise; a stand-in or a bug might
+                log.warning("memory not read (error): %s", e)
+                remembered = Remembered(reason="error")
+            if rec is not None:
+                rec.put(
+                    restrictions=len(remembered.restrictions),
+                    avoid_ingredients=len(remembered.avoid_ingredients),
+                    chosen=len(remembered.chosen),
+                    sessions=len(remembered.sessions),
+                    language=remembered.language or "",
+                )
+                if remembered.reason:
+                    rec.fail(remembered.reason)
         preferences = Preferences(
             low_carb=remembered.low_carb,
             vegetarian=remembered.vegetarian,
@@ -687,18 +765,37 @@ class Conversation:
         """
         if self._welcome is not None:
             return self._welcome
+        if self.memory is None:  # nothing is read and no model is called: no trace of the start (add-tracing D1)
+            seed = self._begin()
+            self._welcome = Welcome(render.GREETING, returning=False, language=seed.get("language") or S.DEFAULT_LANGUAGE)
+            return self._welcome
+        with self.tracer.turn("session-start", self._labels()) as root:
+            welcome = await self._welcome_text()
+            root.put(output=welcome.text, returning=welcome.returning, language=welcome.language)
+        self._welcome = Welcome(
+            welcome.text,
+            returning=welcome.returning,
+            language=welcome.language,
+            translated=welcome.translated,
+            translation_calls=welcome.translation_calls,
+            english_text=welcome.english_text,
+            usage=root.usage(),
+            trace=self.tracer.report(root),
+        )
+        return self._welcome
+
+    async def _welcome_text(self) -> Welcome:
         seed = self._begin()
         remembered = Remembered.model_validate(seed.get("remembered") or {})
         current = seed.get("language") or S.DEFAULT_LANGUAGE
         if not remembered.has_something:
-            self._welcome = Welcome(render.GREETING, returning=False, language=current)
-            return self._welcome
+            return Welcome(render.GREETING, returning=False, language=current)
         text = render.welcome(remembered.model_dump())
         translated, calls, english = text, 0, text
         if current != S.DEFAULT_LANGUAGE:
             result = await language.translate(self.translator, text, current, [r.title for r in remembered.chosen])
             translated, calls = result.text, result.calls
-        self._welcome = Welcome(
+        return Welcome(
             translated,
             returning=True,
             language=current,
@@ -706,10 +803,46 @@ class Conversation:
             translation_calls=calls,
             english_text=english,
         )
-        return self._welcome
+
+    def _labels(self) -> TraceLabels:
+        """The session, and the person when the conversation has a memory (add-tracing D8)."""
+        return TraceLabels(session_id=self.session_id, user=self.user if self.memory is not None else None)
 
     async def send(self, text: str) -> Turn:
-        """Handle one message from the person and return the reply."""
+        """Handle one message from the person and return the reply.
+
+        The turn is recorded as one trace; the turn reports what it used, traced or not (add-tracing D1, D7).
+        """
+        with self.tracer.turn("turn", self._labels(), input=text) as root:
+            values = await self._turn(text)
+            root.put(
+                output=values["reply"],
+                action=values["action"],
+                language=values.get("language") or S.DEFAULT_LANGUAGE,
+                image_status=(values.get("image") or {}).get("status", "none"),
+                memory_status=(values.get("memory") or {}).get("status", "off"),
+            )
+        return Turn(
+            reply=values["reply"],
+            action=values["action"],
+            model_calls=values["model_calls"],
+            search_runs=values["search_runs"],
+            brief=SearchBrief.model_validate(values["brief"]) if values.get("brief") else None,
+            result=SearchResult.model_validate(values["result"]) if values.get("result") else None,
+            compared=tuple(values.get("compared") or ()),
+            aspect=values.get("aspect") or "",
+            language=values.get("language") or S.DEFAULT_LANGUAGE,
+            translated=bool(values.get("translated")),
+            translation_calls=values.get("translation_calls") or 0,
+            english_reply=values.get("english_reply") or "",
+            image=ImageResult.model_validate(values["image"]) if values.get("image") else None,
+            memory=MemoryReport(**values["memory"]) if values.get("memory") else MemoryReport(),
+            usage=root.usage(),
+            trace=self.tracer.report(root),
+            record=root,
+        )
+
+    async def _turn(self, text: str) -> dict[str, Any]:
         snapshot = await self.graph.aget_state(self.config)
         first = {} if snapshot.values else self._begin()  # the first message carries what is remembered
         turn_input = {
@@ -737,23 +870,7 @@ class Conversation:
             "memory_request": "",
             "memory": None,
         }
-        values = await self.graph.ainvoke(turn_input, self.config)
-        return Turn(
-            reply=values["reply"],
-            action=values["action"],
-            model_calls=values["model_calls"],
-            search_runs=values["search_runs"],
-            brief=SearchBrief.model_validate(values["brief"]) if values.get("brief") else None,
-            result=SearchResult.model_validate(values["result"]) if values.get("result") else None,
-            compared=tuple(values.get("compared") or ()),
-            aspect=values.get("aspect") or "",
-            language=values.get("language") or S.DEFAULT_LANGUAGE,
-            translated=bool(values.get("translated")),
-            translation_calls=values.get("translation_calls") or 0,
-            english_reply=values.get("english_reply") or "",
-            image=ImageResult.model_validate(values["image"]) if values.get("image") else None,
-            memory=MemoryReport(**values["memory"]) if values.get("memory") else MemoryReport(),
-        )
+        return await self.graph.ainvoke(turn_input, self.config)
 
     async def state(self) -> dict[str, Any]:
         """The conversation state: messages, preferences, recipes shown, the recipe chosen and the language."""

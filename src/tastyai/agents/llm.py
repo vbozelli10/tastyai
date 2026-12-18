@@ -13,6 +13,7 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
 from pydantic import BaseModel, ValidationError
 
+from tastyai.agents import tracing
 from tastyai.data import settings as S
 
 log = logging.getLogger("tastyai.agents")
@@ -123,21 +124,73 @@ def _log_usage(label: str, response: AIMessage, seconds: float) -> None:
     )
 
 
+def configured_model_name(model: Any) -> str:
+    """The name of the model a chat model (or a model bound to tools) calls."""
+    for candidate in (model, getattr(model, "bound", None)):
+        name = getattr(candidate, "model_name", None) or getattr(candidate, "model", None)
+        if isinstance(name, str) and name:
+            return name
+    return type(model).__name__
+
+
+def response_cost(response: AIMessage) -> float | None:
+    """The cost in US dollars the model service reported in its answer, or None (add-tracing D6)."""
+    usage = (response.response_metadata or {}).get("token_usage") or {}
+    cost = usage.get("cost") if isinstance(usage, dict) else None
+    return float(cost) if isinstance(cost, (int, float)) and not isinstance(cost, bool) else None
+
+
+def message_record(message: BaseMessage) -> dict[str, Any]:
+    """A message as plain values, for the record of a model call."""
+    item: dict[str, Any] = {"role": message.type, "content": message.content}
+    tool_calls = getattr(message, "tool_calls", None)
+    if tool_calls:
+        item["tool_calls"] = [{"name": c["name"], "args": c["args"]} for c in tool_calls]
+    return item
+
+
+def _record_answer(call: Any, response: AIMessage) -> None:
+    usage = response.usage_metadata or {}
+    meta = response.response_metadata or {}
+    call.put(
+        output=message_record(response),
+        model=meta.get("model_name") or call.model,
+        input_tokens=usage.get("input_tokens"),
+        output_tokens=usage.get("output_tokens"),
+        cost_usd=response_cost(response),
+        answered=True,
+        finish_reason=meta.get("finish_reason") or "",
+    )
+
+
 async def call_model(
     model: Any, messages: list[BaseMessage], *, label: str, counter: CallCounter | None = None, retries: int = 1
 ) -> AIMessage:
-    """Call a model, logging its tokens. A failed call is retried once (D13)."""
+    """Call a model, logging its tokens. A failed call is retried once (D13).
+
+    Every attempt is recorded in the trace of the turn, with its tokens and cost (add-tracing D5, D6).
+    """
     error: Exception | None = None
     for _ in range(retries + 1):
         if counter is not None:
             counter.take()
         started = time.perf_counter()
-        try:
-            response = await model.ainvoke(messages)
-        except Exception as e:  # network error, timeout, rate limit, provider error
-            log.warning("model call %s failed: %s", label, e)
-            error = e
-            continue
+        with tracing.record(
+            "model", label, model=configured_model_name(model), input=[message_record(m) for m in messages]
+        ) as call:
+            try:
+                response = await model.ainvoke(messages)
+            except Exception as e:  # network error, timeout, rate limit, provider error
+                log.warning("model call %s failed: %s", label, e)
+                if call is not None:
+                    call.fail(e)
+                error = e
+                continue
+            if call is not None:
+                try:
+                    _record_answer(call, response)
+                except Exception as e:  # an answer of an unexpected shape must not break the turn
+                    log.debug("model call %s not recorded: %s", label, e)
         _log_usage(label, response, time.perf_counter() - started)
         return response
     raise ModelCallError(f"The model call {label} failed: {error}") from error

@@ -7,6 +7,9 @@ opens each image with the viewer of the system.
 The command remembers a few things about the person between runs (add-session-memory
 D16): `--user NAME` says who is talking, `--no-memory` runs without reading or
 saving anything, and `--forget` deletes what is remembered for the person and stops.
+
+Each turn is traced in LangFuse when its two keys are set (add-tracing D14):
+`--no-tracing` switches that off, and `--metrics` prints what each turn used.
 """
 
 from __future__ import annotations
@@ -19,17 +22,19 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable
+from dataclasses import replace
 from pathlib import Path
 
 import httpx
 
-from tastyai.agents import render
+from tastyai.agents import render, tracing
 from tastyai.agents.image import Illustrator
 from tastyai.agents.llm import ConfigError, Models, api_key, load_env, make_models
 from tastyai.agents.memory import InvalidName, MemoryStore, clean_name
 from tastyai.agents.orchestrator import SEARCHING, Conversation, Illustrate
 from tastyai.agents.search_agent import SearchAgent
 from tastyai.agents.tools import ToolsUnavailable, open_recipe_tools
+from tastyai.agents.tracing import Tracer, Usage
 from tastyai.data import settings as S
 from tastyai.data.settings import Paths
 from tastyai.recipes_mcp.__main__ import missing_index_message
@@ -50,6 +55,11 @@ NO_IMAGE_LINE = "No image could be generated for this recipe."
 FORGOTTEN_LINE = 'Deleted everything that was remembered for "{user}".'
 NOTHING_TO_FORGET_LINE = 'Nothing is remembered for "{user}".'
 FORGET_FAILED_LINE = 'The memory of "{user}" could not be deleted ({reason}). The file was left as it is: {path}'
+
+# The lines about tracing (add-tracing D14), also in English.
+TRACING_LINE = "Tracing this session in LangFuse: session {session_id}"
+TRACING_OFF_LINE = "Tracing is off: {why}"
+QUIET_REASONS = {"no_keys", "switched_off", "not_set"}  # tracing was not asked for: nothing to say
 
 log = logging.getLogger("tastyai.agents")
 
@@ -103,6 +113,40 @@ def forget(paths: Paths, user: str, write: Callable[[str], None]) -> bool:
     return True
 
 
+def _count(number: int, one: str, many: str | None = None) -> str:
+    return f"{number:,} {one if number == 1 else (many or one + 's')}"
+
+
+def _cost(usd: float) -> str:
+    if usd == 0:
+        return "$0"
+    return f"${usd:.4f}" if usd >= 0.0001 else f"${usd:.6f}"
+
+
+def usage_line(usage: Usage, *, session: bool = False) -> str:
+    """What a turn, or the whole session, used, in one line (add-tracing D14)."""
+    parts = [_count(usage.turns, "turn")] if session else []
+    parts += [
+        f"{usage.seconds:.1f} s",
+        _count(usage.model_calls, "model call"),
+        f"{usage.input_tokens:,} input and {usage.output_tokens:,} output tokens",
+        _cost(usage.cost_usd) if usage.cost_complete else f"at least {_cost(usage.cost_usd)}",
+        _count(usage.tool_calls, "tool call"),
+    ]
+    if usage.image_requests:
+        parts.append(_count(usage.image_requests, "image request"))
+    return ("[session: " if session else "[") + " | ".join(parts) + "]"
+
+
+def tracing_line(tracer: Tracer, session_id: str) -> str | None:
+    """The line about tracing before the greeting: on, off with a reason, or none (add-tracing D14)."""
+    if tracer.on:
+        return TRACING_LINE.format(session_id=session_id)
+    if tracer.reason in QUIET_REASONS:
+        return None
+    return TRACING_OFF_LINE.format(why=tracing.describe_reason(tracer.reason))
+
+
 async def chat(
     paths: Paths,
     models: Models,
@@ -113,15 +157,24 @@ async def chat(
     open_file: Callable[[str], None] | None = None,
     memory: MemoryStore | None = None,
     user: str = S.MEMORY_DEFAULT_USER,
+    tracer: Tracer | None = None,
+    metrics: bool = False,
 ) -> None:
     """Start the recipe tools, talk until the person leaves, then stop the tools.
 
     Without an `illustrator` the conversation has no images. With `open_file`, each
     image that was made is opened with it. Without a `memory` nothing is read or
     saved between runs; with one, a returning `user` is welcomed with what is remembered.
+
+    The keys of the tracing service are checked while the recipe tools start. With
+    `metrics`, a line after each reply says what the turn used, and one at the end
+    gives the totals of the session. Sending what is waiting is left to the caller.
     """
+    tracer = tracer or Tracer()
     write(STARTING)
+    checked = asyncio.create_task(asyncio.to_thread(tracer.check))  # at the same time as the tools start
     async with open_recipe_tools(paths, log_file=log_file) as tools:
+        await checked
         agent = await SearchAgent.create(models.search, tools)
         conversation = Conversation(
             models.orchestrator,
@@ -132,9 +185,13 @@ async def chat(
             memory=memory,
             user=user,
             on_event=lambda event: write(SEARCHING_LINE) if event == SEARCHING else None,
+            tracer=tracer,
         )
+        if line := tracing_line(tracer, conversation.session_id):
+            write(line)
         welcome = await conversation.start()  # the greeting, or what is remembered for a returning person
         write(f"\n{welcome.text}\n{HOW_TO_END}")
+        total = replace(welcome.usage, turns=0)  # the start counts in the totals, not as a turn
         while True:
             try:
                 text = (await asyncio.to_thread(read, "\nyou> ")).strip()
@@ -145,15 +202,19 @@ async def chat(
             if not text:
                 continue
             turn = await conversation.send(text)
+            total += turn.usage
             write(f"\ntastyai> {turn.reply}")
-            if turn.image is None:
-                continue
-            if turn.image.path:
-                write(IMAGE_LINE.format(path=turn.image.path))
-                if open_file:
-                    open_file(turn.image.path)
-            else:
-                write(NO_IMAGE_LINE)
+            if turn.image is not None:
+                if turn.image.path:
+                    write(IMAGE_LINE.format(path=turn.image.path))
+                    if open_file:
+                        open_file(turn.image.path)
+                else:
+                    write(NO_IMAGE_LINE)
+            if metrics:
+                write(usage_line(turn.usage))
+        if metrics:
+            write(usage_line(total, session=True))
 
 
 def _tail(path: Path, lines: int = 8) -> str:
@@ -171,14 +232,20 @@ def main(
     write: Callable[[str], None] = print,
     illustrator: Illustrate | None = None,
     open_file: Callable[[str], None] = open_with_viewer,
+    tracer: Tracer | None = None,
 ) -> None:
-    """Run the command. `models`, `illustrator` and `open_file` are for tests.
+    """Run the command. `models`, `illustrator`, `open_file` and `tracer` are for tests.
 
     The memory is on unless `--no-memory` is given: it is a file in the data folder.
 
     The image function is made here together with the models. A caller that gives
     its own models gets images only when it also gives an image function, so that a
     test never reaches the real image service by accident.
+
+    Tracing follows the same rule (add-tracing D14): the command traces from the
+    environment only when it makes its own models; a caller that gives models is
+    traced only when it also gives a tracer. What is waiting is sent at the end,
+    also after an interruption from the keyboard, for at most 10 seconds.
     """
     parser = argparse.ArgumentParser(
         prog="tastyai-chat", description="Talk to the TastyAI meal assistant in the terminal"
@@ -201,6 +268,10 @@ def main(
     parser.add_argument(
         "--forget", action="store_true", help="delete what is remembered for --user and stop, without a conversation"
     )
+    parser.add_argument("--no-tracing", action="store_true", help="do not send traces to LangFuse, even with its keys set")
+    parser.add_argument(
+        "--metrics", action="store_true", help="print the time, model calls, tokens and cost of each turn and of the session"
+    )
     args = parser.parse_args(argv)
     try:
         user = clean_name(args.user)
@@ -212,6 +283,9 @@ def main(
         stream=sys.stderr,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    if not args.verbose:  # the tracing packages log every failed send; the command says once that tracing is off
+        for name in ("langfuse", "opentelemetry"):
+            logging.getLogger(name).setLevel(logging.CRITICAL)
     load_env()
     paths = Paths(args.data_dir) if args.data_dir else Paths()
 
@@ -228,6 +302,9 @@ def main(
         except ConfigError as e:
             print(e, file=sys.stderr)
             sys.exit(EXIT_NOT_READY)
+        tracer = tracer or tracing.from_environment(switched_off=args.no_tracing)
+    if tracer is None or args.no_tracing:
+        tracer = Tracer(reason="switched_off" if args.no_tracing else "not_set")
     if args.no_images:
         illustrator = None
     if not paths.qdrant.exists():
@@ -243,7 +320,17 @@ def main(
     try:
         asyncio.run(
             chat(
-                paths, models, read, write, log_file, illustrator, open_file if args.open_images else None, memory, user
+                paths,
+                models,
+                read,
+                write,
+                log_file,
+                illustrator,
+                open_file if args.open_images else None,
+                memory,
+                user,
+                tracer=tracer,
+                metrics=args.metrics,
             )
         )
     except ToolsUnavailable as e:
@@ -254,6 +341,7 @@ def main(
     except KeyboardInterrupt:
         pass
     finally:
+        tracer.send()  # what is waiting, for at most 10 seconds; also after an interruption
         if log_file:
             log_file.unlink(missing_ok=True)
 

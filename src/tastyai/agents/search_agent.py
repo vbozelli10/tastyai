@@ -17,7 +17,7 @@ from typing import Annotated, Any, TypedDict
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, StateGraph
 
-from tastyai.agents import prompts
+from tastyai.agents import prompts, tracing
 from tastyai.agents.checks import build_result, record_tool_result
 from tastyai.agents.llm import BudgetExceeded, ModelCallError, call_model
 from tastyai.agents.records import SearchBrief, SearchResult
@@ -169,7 +169,28 @@ class SearchAgent:
         return {"result": result.model_dump(), "ledger": ledger}
 
     async def run(self, brief: SearchBrief) -> SearchResult:
-        """Find recipes for a brief. Never raises: a search that cannot be done has the outcome `failed`."""
+        """Find recipes for a brief. Never raises: a search that cannot be done has the outcome `failed`.
+
+        The run is recorded in the trace of the turn as one unit, with its model calls and
+        tool calls under it in the order they were made (add-tracing D3, D5).
+        """
+        with tracing.record("agent", "search-agent-run", input=brief.model_dump()) as rec:
+            result = await self._run(brief)
+            if rec is not None:
+                rec.put(
+                    output={
+                        "outcome": result.outcome,
+                        "ids": [r.id for r in result.recipes],
+                        "loosened": [item.model_dump() for item in result.loosened],
+                    },
+                    steps=result.steps,
+                    tool_calls=result.tool_calls,
+                )
+                if result.outcome == "failed":
+                    rec.fail(result.detail or "failed")
+            return result
+
+    async def _run(self, brief: SearchBrief) -> SearchResult:
         start: AgentState = {
             "brief": brief.model_dump(),
             "messages": [

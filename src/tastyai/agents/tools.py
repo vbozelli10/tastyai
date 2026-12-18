@@ -17,6 +17,7 @@ from typing import Any
 from fastmcp import Client
 from fastmcp.client.transports import StdioTransport
 
+from tastyai.agents import tracing
 from tastyai.data import settings as S
 from tastyai.data.settings import Paths
 
@@ -57,16 +58,28 @@ class RecipeTools:
         return self._definitions
 
     async def call(self, name: str, arguments: dict[str, Any]) -> ToolOutcome:
-        """Call a tool. A tool error is returned as an outcome; only a lost connection raises."""
+        """Call a tool. A tool error is returned as an outcome; only a lost connection raises.
+
+        Each call is recorded in the trace of the turn, whoever makes it (add-tracing D5, D13).
+        """
         self.calls += 1
-        try:
-            result = await self.client.call_tool(name, arguments, raise_on_error=False)
-        except Exception as e:
-            raise ToolsUnavailable(str(e)) from e
-        if result.is_error:
-            text = " ".join(getattr(part, "text", "") for part in result.content).strip()
-            return ToolOutcome(ok=False, data=None, text=text or "The tool returned an error.")
-        return ToolOutcome(ok=True, data=result.structured_content or {}, text="")
+        with tracing.record("tool", name, input=dict(arguments)) as rec:
+            try:
+                result = await self.client.call_tool(name, arguments, raise_on_error=False)
+            except Exception as e:
+                if rec is not None:
+                    rec.fail(e)
+                raise ToolsUnavailable(str(e)) from e
+            if result.is_error:
+                text = " ".join(getattr(part, "text", "") for part in result.content).strip()
+                text = text or "The tool returned an error."
+                if rec is not None:
+                    rec.put(output=text)
+                    rec.fail(text, status="tool_error")
+                return ToolOutcome(ok=False, data=None, text=text)
+            data = result.structured_content or {}
+            tracing.put(output=data)
+            return ToolOutcome(ok=True, data=data, text="")
 
     async def get_recipe(self, recipe_id: str) -> dict[str, Any] | None:
         """The full record of a recipe, or None when the id is not in the catalog."""

@@ -18,10 +18,11 @@ then archived.
 | Language detection: the conversation is held in the person's language | Done |
 | Recipe image: a picture of each recipe the person chooses | Done |
 | Memory across sessions: diet, ingredients to avoid, language and recipes chosen | Done |
-| Tracing and evaluation suite | Not started |
+| Tracing: each turn a trace in LangFuse, and what each turn used | Done |
+| Evaluation suite | Not started |
 | Chat interface | Not started |
 
-This README documents the eight changes built so far: `add-recipe-data-pipeline`
+This README documents the nine changes built so far: `add-recipe-data-pipeline`
 (everything from the raw dataset to a searchable catalog of 30,000 recipes),
 `add-recipes-mcp-server` (that search offered to agents as tools),
 `add-conversation-agents` (the two agents that hold a conversation and find recipes),
@@ -30,7 +31,8 @@ This README documents the eight changes built so far: `add-recipe-data-pipeline`
 one), `add-language-detection` (the conversation is held in the language the person
 writes in), `add-recipe-image` (a picture of each recipe the person chooses) and
 `add-session-memory` (a returning person does not repeat their diet, and can ask again
-for a recipe they chose).
+for a recipe they chose) and `add-tracing` (each turn is recorded as a trace, with the
+model calls, tokens and cost of every step).
 
 ## What the pipeline does
 
@@ -372,6 +374,8 @@ without an index it stops with a message that says what is missing.
 | `--user NAME` | Who is talking. What is remembered between runs is kept under this name (default `default`) |
 | `--no-memory` | Remember nothing: no memory is read or saved, and no memory file is created |
 | `--forget` | Delete what is remembered for `--user` and stop. Needs no key and no index |
+| `--no-tracing` | Send nothing to LangFuse, even with its keys set |
+| `--metrics` | After each reply, print the time, model calls, tokens, cost and tool calls of the turn; at the end, the totals of the session |
 | `--data-dir` | Use another data folder (default `./data`) |
 
 When you choose a recipe, the command prints the recipe and then where its picture is.
@@ -380,6 +384,9 @@ See [Recipe image](#recipe-image).
 The second time you run the command, it starts by listing what it remembers about you.
 See [Memory across sessions](#memory-across-sessions).
 
+With the two LangFuse keys in `.env`, each turn is sent to LangFuse as a trace, and the
+command says so before the greeting. See [Tracing](#tracing).
+
 | Variable | Effect |
 |---|---|
 | `OPENROUTER_API_KEY` | Required. Read from the environment or from `.env` in the current folder |
@@ -387,6 +394,9 @@ See [Memory across sessions](#memory-across-sessions).
 | `TASTYAI_SEARCH_MODEL` | Model of the search agent (default `anthropic/claude-haiku-5.5`) |
 | `TASTYAI_TRANSLATION_MODEL` | Model that translates replies when the person does not write in English (default: the orchestrator's model) |
 | `TASTYAI_IMAGE_MODEL` | Model that draws the image of a chosen recipe, on OpenRouter's image API (default `black-forest-labs/flux-3-image-klein`) |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | Optional. With both set, each turn is traced in LangFuse |
+| `LANGFUSE_BASE_URL` | Optional. The LangFuse region (default: the EU service; `https://us.cloud.langfuse.com` for the US one) |
+| `TASTYAI_TRACE_CONTENT` | `off` sends the traces without the messages, the replies, the prompts and the person's name (default `on`) |
 
 ### What one message goes through
 
@@ -871,6 +881,129 @@ memory empty. The same two sessions were held in the terminal, with the same res
 - **The memory can name a recipe the catalog no longer has,** after the catalog is
   rebuilt. Asking for it then answers that the recipe could not be loaded.
 
+### Tracing
+
+Each turn is recorded as a tree: the turn, its steps, and under each step the model
+calls, tool calls, the search agent's run and the image that step made. The tree is
+always built, also with tracing off, and every turn reports what it used from it. When
+the two LangFuse keys are set, the tree is also sent to LangFuse as one trace.
+
+```
+turn                                  the message -> the reply
+├─ understand
+│   └─ orchestrator-understand        model call (a second one when it was tried again)
+├─ search
+│   ├─ search-agent-run               the brief -> the result
+│   │   ├─ search-agent               model call
+│   │   ├─ search_recipes             tool call
+│   │   ├─ search-agent               model call
+│   │   └─ get_recipe                 tool call (the check of a submitted recipe)
+│   └─ orchestrator-reply             model call
+├─ localize
+│   └─ orchestrator-translate         model call, only when a reply is translated
+└─ remember
+```
+
+A turn in which a recipe is chosen has `present`, `localize`, `illustrate` (with
+`recipe-image`) and `remember`. A comparison has `compare`. Every trace of a
+conversation carries its session id, so LangFuse groups them as one session, and the
+person's name when the conversation has a memory. A session of a returning person also
+has a trace `session-start`, with the reading of the memory and the translation of the
+welcome.
+
+| Record | Type in LangFuse | Holds |
+|---|---|---|
+| Turn | agent | The message, the reply, the action, the language, the image and memory status, the totals of the turn |
+| Step (a node of the graph) | chain | What the step decided: the action, the recipes found, the image status, the memory status |
+| Search agent run | agent | The brief, the recipes it returned, its steps |
+| Model call | generation | The messages sent, the answer, the model, input and output tokens, the cost |
+| Tool call | tool | The arguments and the result, or the error |
+| Image | generation | The description, the file, the model, the requests and the cost |
+
+**Why it is recorded by hand.** LangFuse has a callback handler for LangChain that
+follows the graph and records the model calls by itself. It was not used:
+
+- it does not see the tool calls (they go over MCP, not through LangChain tools) or the
+  image request, so those would be recorded by hand anyway,
+- it names every model call `ChatOpenAI`, where a record by hand names the agent and
+  the step (`orchestrator-understand`, `search-agent`),
+- it works out the cost from a price the LangFuse project must hold for the model; the
+  records send the cost OpenRouter reported,
+- it cannot be told to leave the model calls out, so using it for the steps only would
+  record every model call twice.
+
+Five places record instead: the model call function, the recipe tools, the image
+function, the search agent and each node of the two graphs. A context variable finds
+the current record, so a call made in another task or thread lands under the right
+step. What this gives up: a node added later must be wrapped, which a test checks.
+
+**Where the tokens and the cost come from.** From the answer of each model call:
+OpenRouter's answer holds the tokens and the cost in US dollars, without being asked
+for it. The image API reports the cost of each image. Nothing is estimated from a price
+list. When an answer has no cost, the cost of the turn is the sum of the known ones and
+is marked "at least".
+
+**How to switch it on.**
+
+1. Create a project in [LangFuse Cloud](https://cloud.langfuse.com) (the free plan is
+   enough) and copy its two keys.
+2. Put them in `.env` as `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY`, and
+   `LANGFUSE_BASE_URL` for the US region.
+3. Run `.venv/bin/tastyai-chat`. Before the greeting it prints
+   `Tracing this session in LangFuse: session <id>`.
+
+With no key set, the command prints nothing about tracing and sends nothing. With keys
+the service refuses, or a service that cannot be reached, it prints one line,
+`Tracing is off: <why>`, and the conversation goes on. `--metrics` prints what each turn
+used, traced or not:
+
+```
+[4.2 s | 5 model calls | 9,120 input and 410 output tokens | $0.0011 | 2 tool calls]
+```
+
+**What leaves the machine.** With the keys set, the messages, the replies, the prompts,
+the tool results and the person's name (with `--user`) are sent to LangFuse and kept
+there (30 days on the free plan). `TASTYAI_TRACE_CONTENT=off` sends only the names of
+the steps, the models, the tokens, the cost, the times and the statuses. The keys are
+never recorded.
+
+**Limits.**
+
+- The graph that LangFuse draws comes from these records, not from LangGraph. A node
+  added to a graph later is recorded only once it is wrapped; a test fails until it is.
+- The cost depends on OpenRouter reporting it. When it does not, the total says so.
+- When the check of the keys fails (a slow network, for example), tracing is off for
+  the whole session; the line before the greeting says so.
+- Only `tracing.py` imports the LangFuse package, which changes often (two major
+  versions in 2026). It sends only the records of `tracing.py`: by default the package
+  also sends the spans other libraries make, and the MCP client makes one for each tool
+  call, which showed every tool call twice.
+
+**Measured with the real service** (LangFuse Cloud, 2026-12-17). The demo conversation
+in Spanish, with `--metrics`:
+
+```
+Tracing this session in LangFuse: session 2863b32f86b34e35a408306d52e7d436
+[8.0 s | 5 model calls | 12,957 input and 1,045 output tokens | $0.0018 | 1 tool call]
+[7.4 s | 5 model calls | 13,717 input and 1,114 output tokens | $0.0019 | 1 tool call]
+[3.3 s | 3 model calls | 6,974 input and 561 output tokens | $0.0010 | 1 tool call]
+[9.0 s | 3 model calls | 8,981 input and 2,184 output tokens | $0.0100 | 1 tool call | 1 image request]
+[session: 4 turns | 27.6 s | 16 model calls | 42,629 input and 4,904 output tokens | $0.0147 | 4 tool calls | 1 image request]
+```
+
+| Measure | Result |
+|---|---|
+| What LangFuse holds | One session, four traces; the tokens and cost of each trace are the ones printed |
+| The graph of a search turn | Drawn: start, turn, understand, search, the search agent with its model calls and the `search_recipes` tool, the reply, localize, remember, end |
+| Cost shown in LangFuse | The one OpenRouter reported, also for the image model, which LangFuse has no price for |
+| Units of the demo conversation | 48 (4 traces, 44 observations): a search turn 12, a comparison 9, a choice 11 |
+| Time tracing adds to a turn | None measurable: median 3.9 ms traced, 4.5 ms not, with the scripted model |
+| Check of the keys | 1.2 s, while the recipe tools start |
+| Sending at the end | 0.31 s |
+| Content off | The trace read back holds no message, no reply and no name |
+
+The free plan's 50,000 units a month hold about 4,000 turns like these.
+
 ### What the model decides and what code guarantees
 
 A model can ignore an instruction, so every rule that must always hold is code.
@@ -908,6 +1041,14 @@ A model can ignore an instruction, so every rule that must always hold is code.
 | A recipe from an earlier session is the catalog's | The memory gives its id; the recipe is read with `get_recipe` like any choice |
 | The memory never breaks a turn | The store returns a result for every failure, and the save runs after the reply is written |
 | One person never gets another's memory | A name holds letters, digits, hyphens and underscores only, and every query is by that name |
+| Tracing never changes a conversation | Every call to the tracing package is guarded. A failure is logged once for the turn, the rest of the turn is not sent, and the reply is the same |
+| Tokens and cost are the model service's | Read from the answer of each call. Never estimated from a price list: a missing cost makes the total "at least" |
+| No key is recorded | Records hold messages, tool arguments and results. The keys go only into request headers, which are never recorded |
+| The content can be left out | With `TASTYAI_TRACE_CONTENT=off`, texts and the person's name are removed before anything reaches the tracing package |
+| A trace never holds a huge text | Every text is cut at 20,000 characters, with " [cut]" at the end |
+| Tracing never makes the person wait | The keys are checked while the recipe tools start, for at most 5 seconds. Traces are sent in the background; at the end the command waits at most 10 seconds |
+| A test never sends traces by accident | The command traces only when it makes its own models; a caller that gives models must also give a tracer |
+| A step added to a graph is traced | A test compares the nodes of the graph with the steps that are recorded |
 
 When something fails, the conversation continues: a failed model call is retried once
 and then answered with a short apology, output that does not match its record is sent
@@ -981,7 +1122,7 @@ What is still wrong in the list above is described under
 
 ### Not built yet
 
-The runs of the assistant are not traced or evaluated yet. That is a later change.
+The runs of the assistant are not evaluated yet. That is a later change.
 
 ## Tests
 
@@ -989,10 +1130,10 @@ The runs of the assistant are not traced or evaluated yet. That is a later chang
 .venv/bin/pytest
 ```
 
-There are 696 tests, one or more per scenario in the specs. A plain `pytest` runs 676
+There are 814 tests, one or more per scenario in the specs. A plain `pytest` runs 791
 of them and spends nothing.
 
-- **649 need no dataset and no API key.**
+- **764 need no dataset and no API key.**
   - The pipeline tests run on a small fixture: 1,000 sampled rows plus 15 hand-written
     rows that cover every cleaning scenario. They include a full pipeline run on the
     fixture and a check that two runs give an identical catalog.
@@ -1025,6 +1166,11 @@ of them and spends nothing.
     another program holds. A test of two sessions creates two conversations on the same
     file, so nothing but the file goes from one to the other. The terminal command is
     run twice in one test.
+  - The tracing tests record into a sink that keeps everything, and check the tree of
+    each kind of turn, the usage it adds up to, the content left out and no key
+    recorded. The sending is tested with the real LangFuse package against a stand-in
+    for the service on this machine: it accepts or refuses the keys, answers slowly,
+    or goes away in the middle of a session. Nothing leaves the machine.
 - **27 are marked `full_data`:** they check the real catalog and index (required fields,
   demo coverage, the share of unknown time, the recipes that were wrongly quick, English
   and Spanish queries, filters, lookup by id, search time under 300 ms, a description of
@@ -1032,7 +1178,7 @@ of them and spends nothing.
   server on the real index (started over stdio, Spanish query,
   median tool search time under 500 ms). They are skipped when `data/` has not been
   built.
-- **20 are marked `live`:** they call the real models through OpenRouter and spend
+- **23 are marked `live`:** they call the real models through OpenRouter and spend
   credit (about six cents for all of them: $0.042 in model calls and $0.016 for two
   images), so they are skipped unless asked for.
   - One generates a real image of a demo recipe, and the demo conversation in English
@@ -1045,6 +1191,9 @@ of them and spends nothing.
   - Nine are in other languages: the demo conversation in Spanish, an ingredient to
     avoid in Portuguese, a change of language in the middle of a conversation, five
     checks of one message each, and a returning person welcomed in Spanish.
+  - Three send traces to the real LangFuse service and read them back: one turn with its
+    session, tokens and cost; one turn with the content off; and the time tracing adds
+    to a turn. They are also skipped when the two LangFuse keys are not set.
 
 To run the live tests, with `OPENROUTER_API_KEY` in `.env`:
 
@@ -1076,7 +1225,8 @@ src/tastyai/agents/
   comparison.py                Comparison questions: which recipes are meant, the text of the answer
   render.py                    Replies written by code: suggestions, the full recipe, the welcome, fixed replies
   prompts.py                   The system prompts
-  llm.py                       OpenRouter setup; every model call, counted and logged
+  llm.py                       OpenRouter setup; every model call, counted, logged and recorded
+  tracing.py                   The record of each turn, its usage, and the LangFuse sink
   tools.py                     The connection to the recipes MCP server
   cli.py                       The tastyai-chat command
 src/tastyai/recipes_mcp/
